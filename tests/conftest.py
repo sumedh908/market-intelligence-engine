@@ -1,0 +1,52 @@
+from __future__ import annotations
+
+import pytest
+from pytest_mock import MockerFixture
+
+from market_intelligence.models import Finding, SubagentError, SubagentResult
+
+__all__: list[str] = []
+
+
+@pytest.fixture()
+def mock_anthropic_client(mocker: MockerFixture):
+    """Patch anthropic.AsyncAnthropic and yield the resulting mock."""
+    mock = mocker.patch("anthropic.AsyncAnthropic", autospec=True)
+    yield mock
+
+
+@pytest.fixture()
+def sample_findings() -> list[Finding]:
+    """Three representative findings covering all credibility labels."""
+    return [
+        Finding(
+            claim="Solid-state batteries have reached commercial viability.",
+            evidence_excerpt="Several OEMs have begun volume production.",
+            source_url="https://example.com/solid-state-2024",
+            credibility_label="established",
+        ),
+        Finding(
+            claim="Energy density of 400 Wh/kg is achievable at scale.",
+            evidence_excerpt="Lab results suggest 400 Wh/kg but scale-up is unproven.",
+            source_url="https://example.com/energy-density-contested",
+            credibility_label="contested",
+        ),
+        Finding(
+            claim="Solid-state batteries will replace lithium-ion by 2026.",
+            evidence_excerpt="Analyst forecast without cited methodology.",
+            document_name="MarketForecast2024.pdf",
+            credibility_label="unverified",
+        ),
+    ]
+
+
+@pytest.fixture()
+def timeout_error_result() -> SubagentResult:
+    """A SubagentResult representing a timeout failure with no partial results."""
+    return SubagentResult(
+        error=SubagentError(
+            failure_type="timeout",
+            attempted_query="test",
+            partial_results=[],
+        )
+    )
