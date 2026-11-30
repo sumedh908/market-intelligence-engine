@@ -61,6 +61,10 @@ uv run mypy src/ tests/                 # strict
 
 Tests mock the Anthropic SDK and HTTP calls, so no API key or network access is needed.
 
+From the repository root, `npm run format:api` applies the Ruff fixes and formatting. The
+repository's git hooks do the same for staged files on commit and run `uv sync --locked` after a
+pull or rebase; see the root README.
+
 ## Packaging
 
 `uv build` produces a wheel and sdist. `README.md` and `LICENSE` in this directory are part of

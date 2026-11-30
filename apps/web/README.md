@@ -10,15 +10,23 @@ Requires Node 22.13 or newer. Dependencies are pinned to exact versions in `pack
 ## Commands
 
 Run from this directory (`apps/web`); from the repository root, use `npm --prefix apps/web <command>`
-or the root `Makefile` (`make install`, `make dev-web`, `make test`, `make typecheck`, `make build`).
+or the root `Makefile` (`make install`, `make dev-web`, `make lint-web`, `make test`,
+`make typecheck`, `make build`).
 
-| Command             | Purpose                                   |
-| ------------------- | ----------------------------------------- |
-| `npm ci`            | Install exact locked dependencies         |
-| `npm run dev`       | Start the Vite dev server on port 5173    |
-| `npm test`          | Run the Vitest suite (`fetch` is mocked)  |
-| `npm run typecheck` | Type-check with `tsc` (strict mode)       |
-| `npm run build`     | Type-check, then build to `apps/web/dist` |
+| Command                | Purpose                                   |
+| ---------------------- | ----------------------------------------- |
+| `npm ci`               | Install exact locked dependencies         |
+| `npm run dev`          | Start the Vite dev server on port 5173    |
+| `npm test`             | Run the Vitest suite (`fetch` is mocked)  |
+| `npm run typecheck`    | Type-check with `tsc` (strict mode)       |
+| `npm run lint`         | Check the code with ESLint                |
+| `npm run lint:fix`     | Apply ESLint fixes                        |
+| `npm run format`       | Format files with Prettier                |
+| `npm run format:check` | Check formatting without changing files   |
+| `npm run build`        | Type-check, then build to `apps/web/dist` |
+
+The repository's `pre-commit` hook runs ESLint and Prettier on staged files; see
+[Git hooks](../../README.md#git-hooks).
 
 ## Development with the backend
 

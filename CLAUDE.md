@@ -10,8 +10,9 @@ Run every command from the **repository root**; the root `Makefile` is the entry
 target delegates to `uv --directory apps/api ...` or `npm --prefix apps/web ...`.
 
 ```bash
-make install       # uv sync (apps/api) + npm ci (apps/web)
-make lint          # ruff check + ruff format --check on apps/api/src and tests
+make install       # uv sync (apps/api) + npm ci (apps/web and root, installs git hooks)
+make lint          # ruff (apps/api) + ESLint and Prettier checks (apps/web)
+make format        # apply lint fixes and formatting to both apps
 make typecheck     # mypy --strict (apps/api) + tsc (apps/web)
 make test          # pytest with coverage gate (fail_under 90) + vitest
 make build         # tsc + vite build of apps/web
@@ -28,9 +29,14 @@ uv --directory apps/api run pytest tests/test_coordinator.py     # Single test f
 uv --directory apps/api run pytest tests/ -v --cov=src           # With coverage
 npm --prefix apps/web test                                       # Web tests
 
-uv --directory apps/api run ruff format src tests                # Apply formatting
+npm run lint                                                     # Same as make lint
+npm run format                                                   # Same as make format
 uv --directory apps/api run mypy src tests                       # Type check (strict mode)
 ```
+
+**Git hooks** (Lefthook, `lefthook.yml`, installed by `npm install` at the root): `pre-commit`
+fixes and re-stages staged files in both apps; `post-merge` and `post-rewrite` (rebase only) run
+`uv sync --locked`. The root `package.json` holds repository tooling only.
 
 `uv run fastapi dev` is not used; `make dev-api` runs uvicorn directly. On Windows `make` needs
 Git Bash plus GNU make (scoop/choco) or WSL; see `CONTRIBUTING.md` for the plain equivalents.
