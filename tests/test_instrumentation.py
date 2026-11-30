@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pytest
+from pytest_mock import MockerFixture
 
 from market_intelligence.instrumentation import compute_latency, timed
 
@@ -30,7 +31,7 @@ async def test_negative_delta_clamped_to_zero() -> None:
 
 
 @pytest.mark.asyncio
-async def test_timed_clamps_backwards_clock_to_zero(mocker) -> None:
+async def test_timed_clamps_backwards_clock_to_zero(mocker: MockerFixture) -> None:
     """A clock that moves backwards yields 0 ms, never a negative duration."""
     mocker.patch("market_intelligence.instrumentation.time.perf_counter", side_effect=[10.0, 5.0])
     async with timed() as elapsed:

@@ -4,14 +4,15 @@ import logging
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from typing import Final
 
 from .models import LatencyMs
 
-__all__ = ["timed", "compute_latency"]
+__all__ = ["MS_PER_SECOND", "timed", "compute_latency", "log_latency"]
 
 logger = logging.getLogger(__name__)
 
-_MS_PER_SECOND = 1000
+MS_PER_SECOND: Final = 1000
 
 
 @asynccontextmanager
@@ -31,7 +32,7 @@ async def timed() -> AsyncIterator[list[int]]:
     try:
         yield elapsed
     finally:
-        elapsed.append(max(0, int((time.perf_counter() - start) * _MS_PER_SECOND)))
+        elapsed.append(max(0, int((time.perf_counter() - start) * MS_PER_SECOND)))
 
 
 def compute_latency(parallel_ms: int, individual_durations: list[int]) -> LatencyMs:
@@ -44,4 +45,13 @@ def compute_latency(parallel_ms: int, individual_durations: list[int]) -> Latenc
     return LatencyMs(
         parallel=max(0, parallel_ms),
         sequential_equivalent=sequential,
+    )
+
+
+def log_latency(latency: LatencyMs) -> None:
+    """Log the parallel wall time and sequential-equivalent time of a run at INFO level."""
+    logger.info(
+        "pipeline latency: parallel=%dms sequential_equivalent=%dms",
+        latency.parallel,
+        latency.sequential_equivalent,
     )
