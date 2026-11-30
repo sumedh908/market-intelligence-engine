@@ -1,0 +1,32 @@
+# Keep the build context small and free of secrets and local state.
+.git
+.github
+.claude
+.venv
+.python-version
+.mypy_cache
+.ruff_cache
+.pytest_cache
+.coverage
+.coverage.*
+htmlcov
+**/__pycache__
+**/*.py[cod]
+
+# Secrets and local environment files
+.env
+.env.*
+
+# Not needed in the image
+docs
+tests
+CLAUDE.md
+Dockerfile
+.dockerignore
+
+# Frontend: install and build inside the image
+frontend/node_modules
+frontend/dist
+frontend/.vite
+frontend/.env*
+**/*.tsbuildinfo

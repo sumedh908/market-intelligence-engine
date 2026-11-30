@@ -1,0 +1,114 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (ruff, mypy, pytest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --locked
+
+      - name: Lint
+        run: uv run ruff check src/ tests/
+
+      - name: Check formatting
+        run: uv run ruff format --check src/ tests/
+
+      - name: Type check
+        run: uv run mypy src/ tests/
+
+      - name: Test with coverage gate
+        # fail_under = 90 in pyproject.toml makes pytest-cov fail the step below that threshold.
+        run: uv run pytest tests/ --cov=src
+
+      - name: Smoke test the CLI
+        run: uv run market-intelligence --help
+
+  frontend:
+    name: Frontend (typecheck, test, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t market-intelligence-engine:ci .
+
+      - name: Container fails fast without ANTHROPIC_API_KEY
+        run: |
+          if docker run --rm market-intelligence-engine:ci 2> missing-key.log; then
+            echo "Container started without ANTHROPIC_API_KEY" >&2
+            exit 1
+          fi
+          cat missing-key.log
+          grep -q "ANTHROPIC_API_KEY" missing-key.log
+
+      - name: Container answers /health
+        run: |
+          # A placeholder value is enough: the app only checks that the key is set at startup.
+          docker run -d --name mie -p 8000:8000 \
+            -e ANTHROPIC_API_KEY=placeholder-not-a-real-key \
+            market-intelligence-engine:ci
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://localhost:8000/health; then
+              echo
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs mie
+          exit 1
+
+      - name: Container runs as non-root with exactly one uvicorn worker
+        run: |
+          test "$(docker exec mie id -u)" != "0"
+          docker inspect --format '{{join .Config.Cmd " "}}' mie | grep -q -- '--workers 1'
