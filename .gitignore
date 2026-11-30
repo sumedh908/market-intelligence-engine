@@ -121,6 +121,8 @@ docker-compose.override.yml
 .claude/*
 !.claude/.gitignore
 !.claude/settings.json
+# Personal project instructions, at any depth.
+CLAUDE.local.md
 
 # ── IDE ───────────────────────────────────────────────────────────────────────
 .vscode/

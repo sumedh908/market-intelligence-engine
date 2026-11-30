@@ -12,8 +12,8 @@ Market Intelligence Engine investigates a technology topic with Claude web searc
 4. Run `make test` (these tests need no key or network). The prompt evals (`make eval`) are separate: they call the real API and cost money, so run them only [when needed](../../../apps/api/evals/README.md#when-to-run) (see [Prompt Evals](../project/setup.md#prompt-evals)).
 5. Try `uv --directory apps/api run market-intelligence "solid-state batteries" --log-level INFO`.
 6. Start the API (`make dev-api`) and the UI (`make dev-web`) in two terminals.
-7. Read `CLAUDE.md`, the [design decisions](../project/architecture.md#design-decisions) and the two [domains](../domains/README.md).
-8. Skim `.claude/rules/` for the enforced coding conventions (100-char lines, Python 3.12 syntax, strict typing).
+7. Read the [design decisions](../project/architecture.md#design-decisions) and the two [domains](../domains/README.md).
+8. Skim the project conventions in the root [`AGENTS.md`](../../../AGENTS.md), [`apps/api/AGENTS.md`](../../../apps/api/AGENTS.md) and [`apps/web/AGENTS.md`](../../../apps/web/AGENTS.md) (see [Working with AI assistants](../../../CONTRIBUTING.md#working-with-ai-assistants)).
 
 ## Key Contacts
 
@@ -46,7 +46,7 @@ Without make, every target maps to the `uv --directory apps/api ...` or `npm --p
 | ---- | ------- |
 | `apps/api/src/market_intelligence/agents/` | Coordinator, web search, academic, synthesis, retry |
 | `apps/api/src/market_intelligence/models.py` | Domain models |
-| `apps/api/src/market_intelligence/settings.py`, `config.py` | Typed env getters; tunables and pinned model |
+| `apps/api/src/market_intelligence/settings.py`, `config.py` | Typed env getters and pinned model; tunables |
 | `apps/api/src/market_intelligence/api.py`, `cli.py` | Entry points |
 | `apps/api/tests/` | One test file per module; fixtures in `apps/api/tests/conftest.py` |
 | `apps/api/evals/` | Live prompt evals, datasets and graders; see its [README](../../../apps/api/evals/README.md) |

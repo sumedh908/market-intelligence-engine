@@ -52,4 +52,4 @@ topic -> `check_env` -> gather(web, academic) -> merge findings + gaps -> synthe
 uv --directory apps/api run pytest tests/test_coordinator.py tests/test_instrumentation.py tests/test_pipeline_e2e.py -v
 ```
 
-Tests patch at the SDK/HTTP boundary; do not mock `config.py` or the Pydantic models (see `CLAUDE.md`).
+Tests patch at the SDK/HTTP boundary; do not mock `config.py` or the Pydantic models (see [`apps/api/AGENTS.md`](../../../../apps/api/AGENTS.md#tests)).

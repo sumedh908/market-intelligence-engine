@@ -45,8 +45,8 @@ Component paths are under `apps/api/src/market_intelligence/` unless noted.
 | `agents/synthesis.py` | Claude synthesis into Markdown + annotated findings | [synthesis](../features/synthesis/overview.md) |
 | `agents/_retry.py` | Shared retry policy for external calls | [retry-resilience](../features/retry-resilience/overview.md) |
 | `models.py` | Pydantic v2 domain models | [analysis-report](../domains/analysis-report/business-logic.md), [subagent-results](../domains/subagent-results/business-logic.md) |
-| `settings.py` | Typed env getters, `Settings` snapshot, `ConfigurationError`, frontend dist directory resolution | [retry-resilience](../features/retry-resilience/technical.md) |
-| `config.py` | Re-exports `settings.py` names; retry, arXiv and web search tunables, pinned model | [retry-resilience](../features/retry-resilience/technical.md) |
+| `settings.py` | Typed env getters, `Settings` snapshot, `ConfigurationError`, pinned model, frontend dist directory resolution | [retry-resilience](../features/retry-resilience/technical.md) |
+| `config.py` | Re-exports `settings.py` names; retry, arXiv and web search tunables | [retry-resilience](../features/retry-resilience/technical.md) |
 | `instrumentation.py` | `timed()`, `compute_latency()`, `log_latency()` | [research-pipeline](../features/research-pipeline/technical.md) |
 | `api.py` | FastAPI app: `/health`, `/analyze`, optional static UI | [api-and-cli](../features/api-and-cli/overview.md) |
 | `cli.py`, `__main__.py` | Argparse entry point (`--json`, `--log-level`) | [api-and-cli](../features/api-and-cli/overview.md) |
@@ -54,7 +54,7 @@ Component paths are under `apps/api/src/market_intelligence/` unless noted.
 
 ## Design Decisions
 
-Recorded in ADR style. Source: `CLAUDE.md` "Design Decisions", cross-checked against the code.
+Recorded in ADR style and cross-checked against the code. The working rules that follow from them are in [`apps/api/AGENTS.md`](../../../apps/api/AGENTS.md).
 
 ### ADR-1: Error resilience
 

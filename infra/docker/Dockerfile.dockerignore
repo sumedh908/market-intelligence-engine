@@ -37,5 +37,7 @@ apps/web/dist
 docs
 apps/api/tests
 **/CLAUDE.md
+**/CLAUDE.local.md
+**/AGENTS.md
 Dockerfile
 .dockerignore

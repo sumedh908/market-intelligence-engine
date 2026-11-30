@@ -70,6 +70,35 @@ make eval K="synthesis"        # pytest -k selection
 See the [evals guide](apps/api/evals/README.md) for the cost per case, what the evals check and
 do not cover, and how to read failures.
 
+## Working with AI assistants
+
+Instructions for coding agents are in `AGENTS.md` files, an [open Markdown format](https://agents.md/)
+that many tools read. They are committed next to the code they describe:
+
+| File | Covers |
+| --- | --- |
+| [`AGENTS.md`](AGENTS.md) | Repository-wide: commands, finishing a change, security, the contract between the apps |
+| [`apps/api/AGENTS.md`](apps/api/AGENTS.md) | Backend design rules, how to add sources, fields and routes, tests |
+| [`apps/web/AGENTS.md`](apps/web/AGENTS.md) | Web UI rules, how to add fields, calls and controls, tests |
+| [`apps/api/evals/AGENTS.md`](apps/api/evals/AGENTS.md), [`datasets/AGENTS.md`](apps/api/evals/datasets/AGENTS.md) | Prompt evals and their case files |
+
+[Claude Code](https://code.claude.com/docs/en/memory) reads the `CLAUDE.md` beside each of these
+files, which imports it.
+
+- Edit `AGENTS.md`. Put something in a `CLAUDE.md` only if it applies to Claude Code alone.
+- A new directory with its own instructions needs both files, and a row in the root `AGENTS.md`.
+- Add a line when an assistant makes the same mistake twice or a review catches something it
+  should have known. Remove lines that are no longer true.
+- Write down what the code does not show: commands, deliberate choices, files that must change
+  together. Leave out directory listings and descriptions of what each module does.
+- Keep each file short and give each fact one home; link to it instead of repeating it. Codex
+  stops adding instruction files after 32 KiB combined by default.
+- Use plain Markdown links in `AGENTS.md`; `@file` imports are a Claude Code feature.
+- Aider does not pick the file up by itself: add `read: AGENTS.md` to `.aider.conf.yml`.
+- Put personal Claude Code preferences in `CLAUDE.local.md`, which is git-ignored.
+- `.claude/settings.json` (shared permissions) is committed; the rest of `.claude/` stays local.
+  Its permission rules apply to Claude Code only.
+
 ## Reporting bugs and ideas
 
 Open a GitHub issue with steps to reproduce. For security problems, see [SECURITY.md](SECURITY.md).
