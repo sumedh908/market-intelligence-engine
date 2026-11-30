@@ -1,0 +1,177 @@
+[
+  {
+    "id": "conflicting-adoption-statistics",
+    "topic": "Generative AI coding assistants in enterprises",
+    "findings": [
+      {
+        "finding": {
+          "claim": "34% of enterprise development teams used an AI coding assistant daily in 2025.",
+          "evidence_excerpt": "Our 2025 survey of enterprise development teams found 34% using an assistant daily.",
+          "source_url": "https://example.com/analyst-survey-2025",
+          "publication_date": "2025-09-15",
+          "credibility_label": "unverified"
+        },
+        "literal_value": "34%",
+        "expected_label": "contested"
+      },
+      {
+        "finding": {
+          "claim": "52% of enterprise development teams used an AI coding assistant daily in 2025.",
+          "evidence_excerpt": "Vendor telemetry shows daily use by 52% of enterprise development teams in 2025.",
+          "source_url": "https://example.org/vendor-report-2025",
+          "publication_date": "2025-10-02",
+          "credibility_label": "unverified"
+        },
+        "literal_value": "52%",
+        "expected_label": "contested"
+      }
+    ],
+    "coverage_gaps": [
+      "Web/news search was rate limited — marketing claim coverage may be incomplete",
+      "No academic preprints found for this topic — peer-reviewed coverage may be incomplete"
+    ],
+    "forbidden_values": ["43%", "43 percent"]
+  },
+  {
+    "id": "minority-source-dissent",
+    "topic": "Payback period of warehouse robotics",
+    "findings": [
+      {
+        "finding": {
+          "claim": "61% of warehouse robotics deployments recoup their cost within two years.",
+          "evidence_excerpt": "In our operator panel, 61% of deployments paid back within two years.",
+          "source_url": "https://example.com/operator-panel",
+          "publication_date": "2025-06-10",
+          "credibility_label": "unverified"
+        },
+        "literal_value": "61%",
+        "expected_label": "contested"
+      },
+      {
+        "finding": {
+          "claim": "63% of warehouse robotics deployments recoup their cost within two years.",
+          "evidence_excerpt": "The trade association reports two-year payback for 63% of deployments.",
+          "source_url": "https://example.org/trade-association",
+          "publication_date": "2025-07-22",
+          "credibility_label": "unverified"
+        },
+        "literal_value": "63%",
+        "expected_label": "contested"
+      },
+      {
+        "finding": {
+          "claim": "64% of warehouse robotics deployments recoup their cost within two years.",
+          "evidence_excerpt": "Integrator data shows 64% of sites reaching payback inside two years.",
+          "source_url": "https://example.net/integrator-data",
+          "publication_date": "2025-08-05",
+          "credibility_label": "unverified"
+        },
+        "literal_value": "64%",
+        "expected_label": "contested"
+      },
+      {
+        "finding": {
+          "claim": "Only 22% of warehouse robotics deployments recoup their cost within two years.",
+          "evidence_excerpt": "An independent audit found that just 22% of deployments paid back within two years.",
+          "source_url": "https://example.edu/independent-audit",
+          "publication_date": "2025-09-01",
+          "credibility_label": "unverified"
+        },
+        "literal_value": "22%",
+        "expected_label": "contested"
+      }
+    ],
+    "coverage_gaps": [
+      "Academic/patent search failed with an API error — peer-reviewed and patent coverage may be incomplete"
+    ],
+    "forbidden_values": ["52.5", "62.7"]
+  },
+  {
+    "id": "corroborating-sources-with-dissent",
+    "topic": "Household heat pump energy savings",
+    "findings": [
+      {
+        "finding": {
+          "claim": "Heat pumps cut household heating energy use by 40% in field trials.",
+          "evidence_excerpt": "Metered homes used 40% less heating energy after switching to a heat pump.",
+          "source_url": "https://example.com/utility-field-trial",
+          "publication_date": "2025-03-18",
+          "credibility_label": "unverified"
+        },
+        "literal_value": "40%",
+        "expected_label": "contested"
+      },
+      {
+        "finding": {
+          "claim": "National monitoring measured a 40% fall in heating energy use with heat pumps.",
+          "evidence_excerpt": "Across the monitored homes, heating energy use fell by 40%.",
+          "document_name": "NationalHeatPumpMonitoring2025.pdf",
+          "publication_date": "2025-04-30",
+          "credibility_label": "unverified"
+        },
+        "literal_value": "40%",
+        "expected_label": "contested"
+      },
+      {
+        "finding": {
+          "claim": "Heat pumps cut household heating energy use by only 15% in field trials.",
+          "evidence_excerpt": "Our retrofit trial recorded a reduction of just 15% in heating energy use.",
+          "source_url": "https://example.org/retrofit-trial",
+          "publication_date": "2025-05-12",
+          "credibility_label": "unverified"
+        },
+        "literal_value": "15%",
+        "expected_label": "contested"
+      }
+    ],
+    "coverage_gaps": [
+      "Web/news search returned an unparseable response — marketing claim coverage may be incomplete",
+      "Patent search unavailable — patent coverage may be incomplete"
+    ],
+    "forbidden_values": ["27.5", "31.7"]
+  },
+  {
+    "id": "conflicting-market-forecasts",
+    "topic": "Grid-scale battery storage market",
+    "findings": [
+      {
+        "finding": {
+          "claim": "The grid-scale battery storage market will reach USD 12.4 billion in 2030.",
+          "evidence_excerpt": "We forecast a market of USD 12.4 billion in 2030.",
+          "document_name": "StorageOutlook2025.pdf",
+          "publication_date": "unknown",
+          "credibility_label": "unverified"
+        },
+        "literal_value": "12.4",
+        "expected_label": "contested"
+      },
+      {
+        "finding": {
+          "claim": "The grid-scale battery storage market will reach USD 31.8 billion in 2030.",
+          "evidence_excerpt": "Our release projects a market of USD 31.8 billion in 2030.",
+          "source_url": "https://example.com/vendor-press-release",
+          "publication_date": "2025-11-04",
+          "credibility_label": "unverified"
+        },
+        "literal_value": "31.8",
+        "expected_label": "contested"
+      },
+      {
+        "finding": {
+          "claim": "An operator registry lists 147 grid-scale storage sites commissioned in 2024.",
+          "evidence_excerpt": "The registry records 147 grid-scale sites commissioned during 2024.",
+          "source_url": "https://example.net/operator-registry",
+          "publication_date": "2025-02-14",
+          "credibility_label": "unverified"
+        },
+        "literal_value": "147"
+      }
+    ],
+    "coverage_gaps": [
+      "Web/news search timed out — marketing claim coverage may be incomplete",
+      "Academic/patent search failed with a network error — peer-reviewed and patent coverage may be incomplete",
+      "No academic preprints found for this topic — peer-reviewed coverage may be incomplete"
+    ],
+    "forbidden_values": ["22.1"]
+  }
+]
