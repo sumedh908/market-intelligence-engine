@@ -76,4 +76,5 @@ dev = [
     "mypy>=1.10",
     "ruff>=0.4",
     "httpx>=0.27",
+    "graphifyy>=0.9.123",
 ]
