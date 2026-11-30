@@ -1,0 +1,22 @@
+########################################
+# Claude Code gitignore (paths are relative to .claude/)
+# Mirrors the ".claude" section of the repository root .gitignore.
+########################################
+
+# Default: ignore everything under .claude/, then re-include the team-shared files.
+/*
+
+# Tracked (team-shared):
+#   .gitignore     - this file
+#   settings.json  - permissions (portable, no machine-specific paths; hooks are not registered)
+#   rules/         - language and cross-cutting coding conventions referenced from CLAUDE.md
+!/.gitignore
+!/settings.json
+!/rules/
+
+# Deliberately NOT tracked (covered by the "/*" rule above; listed for intent):
+#   settings.local.json - personal/machine-specific overrides
+#   agent-memory/       - subagent working memory, volatile and per-developer
+#   logs/               - runtime logs
+#   agents/ skills/ hooks/ commands/ - locally managed tooling, not shared via git
+#   code-index/         - regenerable AST index, machine-specific

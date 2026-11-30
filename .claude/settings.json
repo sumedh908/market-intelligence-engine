@@ -26,7 +26,23 @@
       "Bash(uv run pytest *)",
       "Bash(uv run ruff check *)",
       "Bash(uv run ruff format --check *)",
-      "Bash(uv run mypy *)"
+      "Bash(uv run mypy *)",
+      "Bash(uv --directory apps/api run pytest)",
+      "Bash(uv --directory apps/api run pytest *)",
+      "Bash(uv --directory apps/api run ruff check *)",
+      "Bash(uv --directory apps/api run ruff format --check *)",
+      "Bash(uv --directory apps/api run mypy *)",
+      "Bash(npm test)",
+      "Bash(npm --prefix apps/web test)",
+      "Bash(npm --prefix apps/web test *)",
+      "Bash(npm --prefix apps/web run typecheck)",
+      "Bash(npm --prefix apps/web run build)",
+      "Bash(make lint)",
+      "Bash(make typecheck)",
+      "Bash(make test)",
+      "Bash(make build)",
+      "Bash(make install)",
+      "Bash(make docker-build)"
     ]
   },
   "hooks": {}
