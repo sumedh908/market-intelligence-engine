@@ -96,7 +96,7 @@ docker-compose.override.yml
 *.aof
 
 # ── ML / Embedding model cache ───────────────────────────────────────────────
-models/
+/models/
 *.bin
 *.safetensors
 *.onnx
@@ -109,11 +109,13 @@ reports/*.json
 reports/*.html
 
 # ── Claude Code ───────────────────────────────────────────────────────────────
-# Keep .claude/rules/ and .claude/settings.json tracked (team config + CLAUDE.md refs)
-.claude/settings.local.json
-.claude/todos/
-.claude/memory/
-.claude/
+# Keep .claude/rules/ and .claude/settings.json tracked (team config + CLAUDE.md refs).
+# Everything else under .claude/ (local settings, todos, memory, agent-memory, logs, agents,
+# hooks, skills, commands) stays ignored. Git cannot re-include a file inside an ignored
+# directory, so ignore the directory's contents (.claude/*) rather than .claude/ itself.
+.claude/*
+!.claude/rules/
+!.claude/settings.json
 
 # ── IDE ───────────────────────────────────────────────────────────────────────
 .vscode/
@@ -143,3 +145,8 @@ $RECYCLE.BIN/
 # ── Logs ─────────────────────────────────────────────────────────────────────
 *.log
 logs/
+
+# docs
+docs/brainstorms/
+docs/plans/
+docs/reviews/
