@@ -15,6 +15,7 @@ make lint          # ruff (apps/api) + ESLint and Prettier checks (apps/web)
 make format        # apply lint fixes and formatting to both apps
 make typecheck     # mypy --strict (apps/api) + tsc (apps/web)
 make test          # pytest with coverage gate (fail_under 90) + vitest
+make eval          # live prompt evals in apps/api/evals (billed API calls); K=<expression> narrows
 make build         # tsc + vite build of apps/web
 make dev-api       # uvicorn market_intelligence.api:app --reload --port 8000
 make dev-web       # Vite dev server on port 5173
@@ -31,7 +32,7 @@ npm --prefix apps/web test                                       # Web tests
 
 npm run lint                                                     # Same as make lint
 npm run format                                                   # Same as make format
-uv --directory apps/api run mypy src tests                       # Type check (strict mode)
+uv --directory apps/api run mypy src tests evals                 # Type check (strict mode)
 ```
 
 **Git hooks** (Lefthook, `lefthook.yml`, installed by `npm install` at the root): `pre-commit`
@@ -54,7 +55,7 @@ Git Bash plus GNU make (scoop/choco) or WSL; see `CONTRIBUTING.md` for the plain
 A multi-agent research pipeline that investigates a topic and produces a structured "Hype vs. Reality" Markdown report.
 
 ```
-apps/api/    Python package (src/market_intelligence/, tests/, pyproject.toml, uv.lock)
+apps/api/    Python package (src/market_intelligence/, tests/, evals/, pyproject.toml, uv.lock)
 apps/web/    Vite + TypeScript UI
 infra/docker/  Dockerfile, Dockerfile.dockerignore, docker-entrypoint.sh
 Makefile, docker-compose.yml, .github/workflows/ci.yml
@@ -110,6 +111,7 @@ web_search.py     academic.py
 - Backend tests live in `apps/api/tests/`: one test file per source module; fixtures live in `apps/api/tests/conftest.py`. Web tests are co-located in `apps/web/src/*.test.ts` (Vitest).
 - Tests use `pytest-mock` for patching Claude SDK calls and `pytest-asyncio` (mode: `auto`) for async tests.
 - Do not mock the Pydantic models or `config.py`; patch at the SDK/HTTP boundary.
+- Live prompt evals in `apps/api/evals/` are the exception to mocking: they call the real Anthropic API, are billed, and run only via `make eval` (never in `make test` or CI). See "When to run" in `apps/api/evals/README.md`. Tests of their graders are `apps/api/tests/test_eval_*.py`, run by `make test` without a key or network.
 
 ## Code Conventions
 

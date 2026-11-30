@@ -54,12 +54,29 @@ copy named `.env` and passes it to the container.
 
 ```bash
 uv run pytest tests/ --cov=src          # fails below 90% coverage; fixtures in tests/conftest.py
-uv run ruff check src/ tests/
-uv run ruff format --check src/ tests/
-uv run mypy src/ tests/                 # strict
+uv run ruff check src/ tests/ evals/
+uv run ruff format --check src/ tests/ evals/
+uv run mypy src/ tests/ evals/          # strict
 ```
 
-Tests mock the Anthropic SDK and HTTP calls, so no API key or network access is needed.
+The tests in `tests/` mock the Anthropic SDK and HTTP calls, so no API key or network access is
+needed. The prompt evals below are the exception.
+
+### Prompt evals
+
+The evals in `evals/` call the real Anthropic API to check the web search and synthesis prompts.
+**They cost money**, need `ANTHROPIC_API_KEY` and network access, and are not part of the test
+command above or CI (the tests of their graders are). See
+[when to run them](evals/README.md#when-to-run):
+
+```bash
+uv run pytest evals/ -m eval                    # all evals (root: make eval)
+uv run pytest evals/ -m eval -k "synthesis"     # a selection (root: make eval K="synthesis")
+```
+
+See [`evals/README.md`](evals/README.md) for the cost, coverage limits and how to read failures.
+
+### Formatting and hooks
 
 From the repository root, `npm run format:api` applies the Ruff fixes and formatting. The
 repository's git hooks do the same for staged files on commit and run `uv sync --locked` after a

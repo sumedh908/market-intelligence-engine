@@ -78,7 +78,7 @@ There is no database (each query is on demand) and all network calls are async.
 ## Repository layout
 
 ```
-apps/api/            Python backend: src/market_intelligence/, tests/, pyproject.toml, uv.lock
+apps/api/            Python backend: src/market_intelligence/, tests/, evals/, pyproject.toml, uv.lock
 apps/web/            Vite + TypeScript single-page UI
 infra/docker/        Dockerfile, Dockerfile.dockerignore, docker-entrypoint.sh
 docs/wiki/           Longer project documentation
@@ -98,7 +98,7 @@ More detail is in the [project wiki](docs/wiki/README.md).
 - [Git](https://git-scm.com/)
 - Python 3.12 or newer and [uv](https://docs.astral.sh/uv/)
 - Node 22.13 or newer (web UI, git hooks and repository scripts)
-- An [Anthropic API key](https://console.anthropic.com/) to run an analysis
+- An [Anthropic API key](https://console.anthropic.com/) to run an analysis or the prompt evals
 - Optional: Docker, and GNU make
 
 ### Setup
@@ -282,14 +282,29 @@ ESLint and Prettier cover the web app; Ruff covers the API.
 
 ```bash
 uv --directory apps/api run pytest tests/ --cov=src    # fails below 90% coverage
-uv --directory apps/api run mypy src tests             # strict
+uv --directory apps/api run mypy src tests evals       # strict
 npm --prefix apps/web test
 npm --prefix apps/web run typecheck
 npm --prefix apps/web run build
 ```
 
-`make test`, `make typecheck` and `make build` wrap these. Tests mock the Anthropic SDK and HTTP
-calls, so no API key or network access is needed.
+`make test`, `make typecheck` and `make build` wrap these. These tests mock the Anthropic SDK and
+HTTP calls, so no API key or network access is needed. The prompt evals below are the exception.
+
+### Prompt evals
+
+The evals in `apps/api/evals/` check that the web search and synthesis prompts still get the
+output they ask for. They call the real Anthropic API, so **they cost money**, need
+`ANTHROPIC_API_KEY` and network access, and can vary between runs. `make test` and CI do not run
+them; run them by hand ([when to run](apps/api/evals/README.md#when-to-run)).
+
+```bash
+make eval                      # uv --directory apps/api run pytest evals/ -m eval
+make eval K="web_search"       # pytest -k selection
+```
+
+The [evals guide](apps/api/evals/README.md) describes the cost, what is and is not covered, and
+how to read failures.
 
 ### Continuous integration
 
