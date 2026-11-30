@@ -15,8 +15,8 @@ from starlette.types import Scope
 
 from . import __version__
 from .agents import coordinator
-from .config import ConfigurationError, get_cors_origins, get_frontend_dist_dir
 from .models import AnalysisReport, AnalyzeRequest
+from .settings import ConfigurationError, get_cors_origins, get_frontend_dist_dir
 
 __all__ = ["ErrorBody", "SpaStaticFiles", "app", "create_app"]
 
@@ -89,8 +89,9 @@ def create_app(frontend_dir: Path | None = None) -> FastAPI:
 
     Args:
         frontend_dir: Directory holding the built frontend. When omitted, ``FRONTEND_DIST_DIR``
-            (default ``frontend/dist``) is used. Static files, with an SPA fallback to
-            ``index.html``, are served only when the directory contains ``index.html``.
+            is used, falling back to ``apps/web/dist`` for an editable (development) install.
+            Static files, with an SPA fallback to ``index.html``, are served only when the
+            directory contains ``index.html``; otherwise the app starts without the mount.
 
     Returns:
         The configured application.
@@ -108,7 +109,7 @@ def create_app(frontend_dir: Path | None = None) -> FastAPI:
     _add_health_route(application)
     _add_analyze_route(application)
     resolved_dir = frontend_dir if frontend_dir is not None else get_frontend_dist_dir()
-    if _has_built_frontend(resolved_dir):
+    if resolved_dir is not None and _has_built_frontend(resolved_dir):
         application.mount("/", SpaStaticFiles(directory=resolved_dir), name="frontend")
     return application
 

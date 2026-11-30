@@ -7,29 +7,23 @@ from types import ModuleType
 
 import pytest
 
-from market_intelligence import config
-from market_intelligence.config import (
-    ConfigurationError,
-    check_env,
-    get_cors_origins,
-    get_frontend_dist_dir,
-    get_patentsview_api_key,
-    parse_cors_origins,
-    parse_positive_int_env,
-)
+from market_intelligence import config, settings
 
 __all__: list[str] = []
 
 CONFIG_SOURCE = Path(config.__file__)
+FRESH_MODULE_NAME = "market_intelligence._config_under_test"
 DEFAULT_SUBAGENT_TIMEOUT = 60
 DEFAULT_PIPELINE_TIMEOUT = 150
-DEFAULT_DEV_ORIGIN = "http://localhost:5173"
-DEFAULT_FRONTEND_DIST = "frontend/dist"
 
 
 def _import_fresh_config() -> ModuleType:
-    """Execute config.py as a separate module so import-time parsing can be re-run."""
-    spec = importlib.util.spec_from_file_location("config_under_test", CONFIG_SOURCE)
+    """Execute config.py as a separate module so import-time parsing can be re-run.
+
+    The module name sits inside the package so relative imports resolve, and the module is not
+    registered in ``sys.modules``, so the real ``config`` module is left untouched.
+    """
+    spec = importlib.util.spec_from_file_location(FRESH_MODULE_NAME, CONFIG_SOURCE)
     assert spec is not None
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -68,96 +62,35 @@ def test_import_with_invalid_timeout_falls_back_and_warns(
     assert "SUBAGENT_TIMEOUT_SECONDS" in caplog.text
 
 
-def test_parse_positive_int_env_unset_returns_default_without_warning(
-    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
-) -> None:
-    monkeypatch.delenv("SOME_TIMEOUT", raising=False)
-    with caplog.at_level(logging.WARNING):
-        assert parse_positive_int_env("SOME_TIMEOUT", 7) == 7
-    assert caplog.text == ""
-
-
 def test_retry_policy_constants_match_plan() -> None:
     assert config.RETRY_MAX_ATTEMPTS == 2
     assert config.RETRY_INITIAL_DELAY_SECONDS == 1.0
     assert config.RETRY_MAX_DELAY_SECONDS == 10.0
 
 
-def test_get_cors_origins_unset_returns_dev_origin(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("CORS_ALLOWED_ORIGINS", raising=False)
-    assert get_cors_origins() == [DEFAULT_DEV_ORIGIN]
-
-
-def test_get_cors_origins_reads_env_list(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("CORS_ALLOWED_ORIGINS", "https://a.example,https://b.example")
-    assert get_cors_origins() == ["https://a.example", "https://b.example"]
-
-
-def test_get_cors_origins_wildcard_in_env_raises(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("CORS_ALLOWED_ORIGINS", "*")
-    with pytest.raises(ConfigurationError, match="CORS_ALLOWED_ORIGINS"):
-        get_cors_origins()
+def test_model_is_pinned() -> None:
+    assert config.MODEL == "claude-sonnet-4-6"
 
 
 @pytest.mark.parametrize(
-    ("raw", "expected"),
+    "name",
     [
-        (" https://a.example , https://b.example ", ["https://a.example", "https://b.example"]),
-        ("https://a.example,", ["https://a.example"]),
-        ("https://a.example,, ,https://b.example", ["https://a.example", "https://b.example"]),
-        ("", []),
-        (" , ,", []),
+        "MODEL",
+        "ConfigurationError",
+        "check_env",
+        "get_cors_origins",
+        "get_frontend_dist_dir",
+        "get_patentsview_api_key",
+        "parse_cors_origins",
+        "parse_positive_int_env",
     ],
 )
-def test_parse_cors_origins_cleans_entries(raw: str, expected: list[str]) -> None:
-    assert parse_cors_origins(raw) == expected
-
-
-@pytest.mark.parametrize("raw", ["*", " * ", "https://a.example,*"])
-def test_parse_cors_origins_wildcard_raises_configuration_error(raw: str) -> None:
-    with pytest.raises(ConfigurationError):
-        parse_cors_origins(raw)
-
-
-def test_get_frontend_dist_dir_unset_returns_default(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("FRONTEND_DIST_DIR", raising=False)
-    assert get_frontend_dist_dir() == Path(DEFAULT_FRONTEND_DIST)
-
-
-def test_get_frontend_dist_dir_reads_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.setenv("FRONTEND_DIST_DIR", str(tmp_path))
-    assert get_frontend_dist_dir() == tmp_path
-
-
-def test_get_patentsview_api_key_set_returns_value(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("PATENTSVIEW_API_KEY", "  secret-key ")
-    assert get_patentsview_api_key() == "secret-key"
-
-
-@pytest.mark.parametrize("raw", [None, "", "   "])
-def test_get_patentsview_api_key_unset_or_blank_returns_none(
-    monkeypatch: pytest.MonkeyPatch, raw: str | None
-) -> None:
-    if raw is None:
-        monkeypatch.delenv("PATENTSVIEW_API_KEY", raising=False)
-    else:
-        monkeypatch.setenv("PATENTSVIEW_API_KEY", raw)
-    assert get_patentsview_api_key() is None
-
-
-def test_check_env_missing_key_raises_error_naming_variable(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-    with pytest.raises(ConfigurationError, match="ANTHROPIC_API_KEY"):
-        check_env()
-
-
-def test_check_env_key_present_does_not_raise(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
-    check_env()
+def test_reexported_names_are_the_settings_objects(name: str) -> None:
+    """Existing callers importing from config get the very same objects as settings."""
+    assert getattr(config, name) is getattr(settings, name)
+    assert name in config.__all__
 
 
 def test_configuration_error_is_runtime_error() -> None:
     """Existing callers catching RuntimeError keep working."""
-    assert issubclass(ConfigurationError, RuntimeError)
+    assert issubclass(config.ConfigurationError, RuntimeError)
