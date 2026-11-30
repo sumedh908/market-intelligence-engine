@@ -12,11 +12,94 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Layout: apps/api (uv), apps/web (npm), infra/docker (image). Jobs call the root Makefile where
+# a target maps to a single app; `make typecheck` and `make test` also run the other app's
+# checks, so the per-app jobs run those tools directly (same commands as the Makefile recipes).
+#
+# Path filtering: the `changes` job decides which app jobs run. Skipped jobs would leave a
+# required check pending, so branch protection should require only `CI gate`, which always runs.
 jobs:
+  changes:
+    name: Detect changed paths
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+      docker: ${{ steps.filter.outputs.docker }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Full history so the base commit and merge base are available for the diff.
+          fetch-depth: 0
+
+      - name: Compute which jobs are needed
+        id: filter
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          PUSH_AFTER_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          emit() {
+            echo "backend=$1" >> "$GITHUB_OUTPUT"
+            echo "frontend=$1" >> "$GITHUB_OUTPUT"
+            echo "docker=$1" >> "$GITHUB_OUTPUT"
+          }
+
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            diff_range="${PR_BASE_SHA}...${PR_HEAD_SHA}"
+          else
+            # A new branch (all-zero "before") or a force-push that dropped the old commit has
+            # no usable base: run everything rather than guess.
+            if ! git cat-file -e "${PUSH_BEFORE_SHA}^{commit}" 2>/dev/null; then
+              echo "No usable base commit; running all jobs."
+              emit true
+              exit 0
+            fi
+            diff_range="${PUSH_BEFORE_SHA}..${PUSH_AFTER_SHA}"
+          fi
+
+          changed="$(git diff --name-only "$diff_range")"
+          echo "Changed files in ${diff_range}:"
+          echo "$changed"
+
+          # The workflow file and Makefile affect every job that uses them.
+          shared='\.github/workflows/ci\.yml|Makefile'
+          matches() { grep -Eq "$1" <<< "$changed"; }
+
+          # backend also owns the root LICENSE (apps/api/LICENSE must stay identical to it).
+          if matches "^(apps/api/|LICENSE\$|${shared}\$)"; then
+            echo "backend=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "backend=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          if matches "^(apps/web/|${shared}\$)"; then
+            echo "frontend=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "frontend=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          # The image bundles both apps, so any change to either also rebuilds it.
+          if matches "^(infra/docker/|apps/api/|apps/web/|${shared}\$)"; then
+            echo "docker=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "docker=false" >> "$GITHUB_OUTPUT"
+          fi
+
   backend:
     name: Backend (ruff, mypy, pytest)
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      # Never let `uv run` re-resolve: the committed uv.lock must be authoritative.
+      UV_LOCKED: "1"
     steps:
       - uses: actions/checkout@v4
 
@@ -24,33 +107,41 @@ jobs:
         uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
+          cache-dependency-glob: apps/api/uv.lock
+
+      - name: Check apps/api/LICENSE matches the root LICENSE
+        run: |
+          if ! cmp --silent LICENSE apps/api/LICENSE; then
+            echo "::error file=apps/api/LICENSE::apps/api/LICENSE differs from the root LICENSE; copy the root file over it."
+            exit 1
+          fi
 
       - name: Install dependencies
-        run: uv sync --locked
+        # `make install` uses a plain `uv sync` and also installs the web app; CI must enforce
+        # the lockfile, so run the locked sync directly.
+        run: uv --directory apps/api sync --locked
 
-      - name: Lint
-        run: uv run ruff check src/ tests/
-
-      - name: Check formatting
-        run: uv run ruff format --check src/ tests/
+      - name: Lint and check formatting
+        run: make lint
 
       - name: Type check
-        run: uv run mypy src/ tests/
+        # Same command as `make typecheck`'s API half (that target also runs tsc for the web app).
+        run: uv --directory apps/api run mypy src tests
 
       - name: Test with coverage gate
-        # fail_under = 90 in pyproject.toml makes pytest-cov fail the step below that threshold.
-        run: uv run pytest tests/ --cov=src
+        # fail_under = 90 in apps/api/pyproject.toml makes pytest-cov fail the step below that
+        # threshold. Same command as `make test`'s API half.
+        run: uv --directory apps/api run pytest tests/ --cov=src
 
       - name: Smoke test the CLI
-        run: uv run market-intelligence --help
+        run: uv --directory apps/api run market-intelligence --help
 
   frontend:
     name: Frontend (typecheck, test, build)
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: frontend
     steps:
       - uses: actions/checkout@v4
 
@@ -59,33 +150,40 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: apps/web/package-lock.json
 
       - name: Install dependencies
-        run: npm ci
+        run: npm --prefix apps/web ci
 
       - name: Type check
-        run: npm run typecheck
+        # Same command as `make typecheck`'s web half (that target also runs mypy).
+        run: npm --prefix apps/web run typecheck
 
       - name: Test
-        run: npm test
+        # Same command as `make test`'s web half (that target also runs pytest).
+        run: npm --prefix apps/web test
 
       - name: Build
-        run: npm run build
+        run: make build
 
   docker:
     name: Docker image
+    needs: changes
+    if: needs.changes.outputs.docker == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      IMAGE: market-intelligence-engine:ci
     steps:
       - uses: actions/checkout@v4
 
       - name: Build image
-        run: docker build -t market-intelligence-engine:ci .
+        # Runs: docker build -f infra/docker/Dockerfile -t "$IMAGE" .
+        run: make docker-build DOCKER_IMAGE="$IMAGE"
 
       - name: Container fails fast without ANTHROPIC_API_KEY
         run: |
-          if docker run --rm market-intelligence-engine:ci 2> missing-key.log; then
+          if docker run --rm "$IMAGE" 2> missing-key.log; then
             echo "Container started without ANTHROPIC_API_KEY" >&2
             exit 1
           fi
@@ -97,7 +195,7 @@ jobs:
           # A placeholder value is enough: the app only checks that the key is set at startup.
           docker run -d --name mie -p 8000:8000 \
             -e ANTHROPIC_API_KEY=placeholder-not-a-real-key \
-            market-intelligence-engine:ci
+            "$IMAGE"
           for attempt in $(seq 1 30); do
             if curl --fail --silent http://localhost:8000/health; then
               echo
@@ -108,7 +206,67 @@ jobs:
           docker logs mie
           exit 1
 
+      - name: Container serves the built frontend at /
+        run: |
+          # The SPA mount must serve the dist baked into the image, byte for byte.
+          curl --fail --silent --show-error http://localhost:8000/ --output served-index.html
+          docker exec mie cat /app/web/dist/index.html > dist-index.html
+          test -s dist-index.html
+          grep -qi '<!doctype html' served-index.html
+          cmp served-index.html dist-index.html
+
       - name: Container runs as non-root with exactly one uvicorn worker
         run: |
           test "$(docker exec mie id -u)" != "0"
-          docker inspect --format '{{join .Config.Cmd " "}}' mie | grep -q -- '--workers 1'
+          # The image CMD is docker-entrypoint.sh, which `exec`s uvicorn, so the worker count is
+          # only visible in the entrypoint's final command line: PID 1 in the running container.
+          pid1_cmdline="$(docker exec mie cat /proc/1/cmdline | tr '\0' ' ')"
+          echo "PID 1: ${pid1_cmdline}"
+          echo "$pid1_cmdline" | grep -Eq -- '--workers 1( |$)'
+
+      - name: Show container logs on failure
+        if: failure()
+        run: docker logs mie || true
+
+      - name: Remove container
+        if: always()
+        run: docker rm --force mie || true
+
+  # Single required check. It always runs, so docs-only PRs (all app jobs skipped) still get a
+  # passing status, while a failed or cancelled app job fails it.
+  ci-gate:
+    name: CI gate
+    needs: [changes, backend, frontend, docker]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every non-skipped job to succeed
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          BACKEND_RESULT: ${{ needs.backend.result }}
+          FRONTEND_RESULT: ${{ needs.frontend.result }}
+          DOCKER_RESULT: ${{ needs.docker.result }}
+        run: |
+          set -euo pipefail
+          echo "changes=${CHANGES_RESULT} backend=${BACKEND_RESULT} frontend=${FRONTEND_RESULT} docker=${DOCKER_RESULT}"
+
+          # If change detection failed, the app jobs were skipped for the wrong reason.
+          if [ "$CHANGES_RESULT" != "success" ]; then
+            echo "::error::Change detection did not succeed (${CHANGES_RESULT})"
+            exit 1
+          fi
+
+          status=0
+          for entry in "backend:${BACKEND_RESULT}" "frontend:${FRONTEND_RESULT}" "docker:${DOCKER_RESULT}"; do
+            name="${entry%%:*}"
+            result="${entry#*:}"
+            case "$result" in
+              success|skipped) ;;
+              *)
+                echo "::error::Job '${name}' finished with result '${result}'"
+                status=1
+                ;;
+            esac
+          done
+          exit "$status"
