@@ -1,0 +1,17 @@
+[
+  {
+    "id": "solid-state-batteries",
+    "topic": "solid-state batteries",
+    "min_findings": 1
+  },
+  {
+    "id": "small-modular-reactors",
+    "topic": "small modular nuclear reactors",
+    "min_findings": 1
+  },
+  {
+    "id": "niche-zero-findings-allowed",
+    "topic": "mycelium-based memristors for deep-sea sensor firmware",
+    "min_findings": 0
+  }
+]
