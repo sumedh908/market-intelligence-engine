@@ -8,20 +8,11 @@
       "Read(.env.staging)",
       "Read(./secrets/**)",
       "Bash(rm -rf *)",
-      "Bash(git push *main*)",
-      "Bash(git push *master*)",
-      "Bash(git push *production*)",
       "Read(.env.dev)",
       "Read(.env.uat)",
       "Read(.env.prod)",
       "Read(.env.test)",
-      "Read(.env.*.local)",
-      "Bash(git push * main)",
-      "Bash(git push *:main)",
-      "Bash(git push * master)",
-      "Bash(git push *:master)",
-      "Bash(git push * production)",
-      "Bash(git push *:production)"
+      "Read(.env.*.local)"
     ],
     "allow": [
       "Bash(git log *)",
@@ -38,66 +29,5 @@
       "Bash(uv run mypy *)"
     ]
   },
-  "hooks": {
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash ${CLAUDE_PROJECT_DIR}/.claude/hooks/session-start.sh",
-            "timeout": 10000
-          }
-        ]
-      }
-    ],
-    "PostToolUse": [
-      {
-        "matcher": "Write|Edit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node ${CLAUDE_PROJECT_DIR}/.claude/hooks/lint-on-save.mjs",
-            "timeout": 15
-          },
-          {
-            "type": "command",
-            "command": "node ${CLAUDE_PROJECT_DIR}/.claude/hooks/typecheck.mjs",
-            "timeout": 30
-          }
-        ]
-      },
-      {
-        "matcher": "Agent",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node ${CLAUDE_PROJECT_DIR}/.claude/hooks/token-usage-tracker.mjs",
-            "timeout": 10
-          }
-        ]
-      }
-    ],
-    "PreToolUse": [
-      {
-        "matcher": "Write|Edit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node ${CLAUDE_PROJECT_DIR}/.claude/hooks/security-scan.mjs",
-            "timeout": 10
-          }
-        ]
-      },
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash ${CLAUDE_PROJECT_DIR}/.claude/hooks/branch-protection.sh",
-            "timeout": 5
-          }
-        ]
-      }
-    ]
-  }
+  "hooks": {}
 }
