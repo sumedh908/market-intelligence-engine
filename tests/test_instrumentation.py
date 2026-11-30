@@ -3,7 +3,6 @@ from __future__ import annotations
 import pytest
 
 from market_intelligence.instrumentation import compute_latency, timed
-from market_intelligence.models import LatencyMs
 
 __all__: list[str] = []
 
@@ -28,3 +27,12 @@ async def test_negative_delta_clamped_to_zero() -> None:
     latency = compute_latency(parallel_ms=-10, individual_durations=[-5, -3])
     assert latency.parallel == 0
     assert latency.sequential_equivalent == 0
+
+
+@pytest.mark.asyncio
+async def test_timed_clamps_backwards_clock_to_zero(mocker) -> None:
+    """A clock that moves backwards yields 0 ms, never a negative duration."""
+    mocker.patch("market_intelligence.instrumentation.time.perf_counter", side_effect=[10.0, 5.0])
+    async with timed() as elapsed:
+        pass
+    assert elapsed == [0]

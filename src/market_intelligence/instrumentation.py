@@ -2,14 +2,16 @@ from __future__ import annotations
 
 import logging
 import time
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import AsyncIterator
 
 from .models import LatencyMs
 
 __all__ = ["timed", "compute_latency"]
 
 logger = logging.getLogger(__name__)
+
+_MS_PER_SECOND = 1000
 
 
 @asynccontextmanager
@@ -25,11 +27,11 @@ async def timed() -> AsyncIterator[list[int]]:
         duration = ms[0]
     """
     elapsed: list[int] = []
-    start = time.monotonic()
+    start = time.perf_counter()
     try:
         yield elapsed
     finally:
-        elapsed.append(int((time.monotonic() - start) * 1000))
+        elapsed.append(max(0, int((time.perf_counter() - start) * _MS_PER_SECOND)))
 
 
 def compute_latency(parallel_ms: int, individual_durations: list[int]) -> LatencyMs:

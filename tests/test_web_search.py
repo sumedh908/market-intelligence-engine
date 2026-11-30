@@ -64,9 +64,7 @@ async def test_run_zero_results_no_error(mock_anthropic_client) -> None:
 @pytest.mark.asyncio
 async def test_run_timeout_returns_error(mock_anthropic_client) -> None:
     """When the API call times out, run() returns SubagentResult with failure_type='timeout'."""
-    mock_anthropic_client.return_value.messages.create = AsyncMock(
-        side_effect=asyncio.TimeoutError()
-    )
+    mock_anthropic_client.return_value.messages.create = AsyncMock(side_effect=TimeoutError())
 
     result = await web_search.run("quantum computing")
 
@@ -106,3 +104,32 @@ async def test_run_api_status_error_returns_error(mock_anthropic_client) -> None
 
     assert result.error is not None
     assert result.error.failure_type == "api_error"
+
+
+@pytest.mark.asyncio
+async def test_run_api_timeout_error_returns_timeout(mock_anthropic_client) -> None:
+    """anthropic.APITimeoutError maps to failure_type='timeout', not an unhandled raise."""
+    mock_anthropic_client.return_value.messages.create = AsyncMock(
+        side_effect=anthropic.APITimeoutError(request=MagicMock())
+    )
+
+    result = await web_search.run("solid-state batteries 2026")
+
+    assert result.error is not None
+    assert result.error.failure_type == "timeout"
+    assert result.findings == []
+
+
+@pytest.mark.asyncio
+async def test_run_populates_duration_ms(mock_anthropic_client) -> None:
+    """duration_ms is recorded so sequential_equivalent latency is meaningful."""
+
+    async def _slow_response(**_: object) -> MagicMock:
+        await asyncio.sleep(0.01)
+        return _make_text_response({"findings": []})
+
+    mock_anthropic_client.return_value.messages.create = _slow_response
+
+    result = await web_search.run("anything")
+
+    assert result.duration_ms > 0

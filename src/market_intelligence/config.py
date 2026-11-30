@@ -12,6 +12,5 @@ def check_env() -> None:
     """Raise RuntimeError early if ANTHROPIC_API_KEY is missing."""
     if not os.environ.get("ANTHROPIC_API_KEY"):
         raise RuntimeError(
-            "ANTHROPIC_API_KEY not set in environment. "
-            "Set it or run inside a Claude Code session."
+            "ANTHROPIC_API_KEY not set in environment. Set it or run inside a Claude Code session."
         )

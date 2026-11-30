@@ -1,13 +1,31 @@
 from __future__ import annotations
 
 import asyncio
+from typing import Final
 
-from ..config import check_env
+from ..config import SUBAGENT_TIMEOUT_SECONDS, check_env
 from ..instrumentation import compute_latency, timed
-from ..models import AnalysisReport, Finding
+from ..models import AnalysisReport, FailureType, Finding, SubagentError
 from . import academic, synthesis, web_search
 
 __all__ = ["run"]
+
+_WEB_LABEL: Final = "Web/news search"
+_ACADEMIC_LABEL: Final = "Academic/patent search"
+_GAP_IMPACT: Final = {
+    _WEB_LABEL: "marketing claim coverage may be incomplete",
+    _ACADEMIC_LABEL: "peer-reviewed and patent coverage may be incomplete",
+}
+_FAILURE_PHRASE: Final[dict[FailureType, str]] = {
+    "timeout": f"timed out after {SUBAGENT_TIMEOUT_SECONDS}s",
+    "api_error": "failed with an API error",
+    "parse_error": "returned an unparseable response",
+}
+
+
+def _coverage_gap(label: str, error: SubagentError) -> str:
+    phrase = _FAILURE_PHRASE[error.failure_type]
+    return f"{label} {phrase} \u2014 {_GAP_IMPACT[label]}"
 
 
 async def run(topic: str) -> AnalysisReport:
@@ -23,11 +41,9 @@ async def run(topic: str) -> AnalysisReport:
     all_findings: list[Finding] = []
     individual_durations: list[int] = []
 
-    for label, result in [("Web search", ws_result), ("Academic/patents", ac_result)]:
+    for label, result in [(_WEB_LABEL, ws_result), (_ACADEMIC_LABEL, ac_result)]:
         if result.error is not None:
-            coverage_gaps.append(
-                f"{label} failed ({result.error.failure_type}): {result.error.attempted_query}"
-            )
+            coverage_gaps.append(_coverage_gap(label, result.error))
             all_findings.extend(result.error.partial_results)
         else:
             all_findings.extend(result.findings)

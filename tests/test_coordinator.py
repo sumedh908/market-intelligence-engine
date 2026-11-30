@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 
 from market_intelligence.agents import coordinator
+from market_intelligence.config import SUBAGENT_TIMEOUT_SECONDS
 from market_intelligence.models import AnalysisReport, Finding, SubagentResult
 
 __all__: list[str] = []
@@ -54,7 +55,9 @@ async def test_run_one_subagent_zero_findings_no_gap(mock_anthropic_client) -> N
     """A subagent returning zero findings but no error does not add a coverage gap."""
     with (
         patch("market_intelligence.agents.coordinator.check_env"),
-        patch("market_intelligence.agents.web_search.run", AsyncMock(return_value=SubagentResult())),
+        patch(
+            "market_intelligence.agents.web_search.run", AsyncMock(return_value=SubagentResult())
+        ),
         patch("market_intelligence.agents.academic.run", AsyncMock(return_value=SubagentResult())),
         patch(
             "market_intelligence.agents.synthesis.run",
@@ -90,8 +93,11 @@ async def test_run_web_search_timeout_adds_coverage_gap(
     ):
         report = await coordinator.run("some topic")
 
-    assert len(report.coverage_gaps) == 1
-    assert "timeout" in report.coverage_gaps[0]
+    assert report.coverage_gaps == [
+        f"Web/news search timed out after {SUBAGENT_TIMEOUT_SECONDS}s — "
+        "marketing claim coverage may be incomplete"
+    ]
+    assert report.findings == ac_findings
 
 
 @pytest.mark.asyncio

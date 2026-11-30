@@ -110,10 +110,35 @@ async def test_run_arxiv_503_retries_then_returns_api_error(mock_anthropic_clien
         )
         return resp
 
-    # Provide more 503 responses than the max retry count
-    mock_cm, _ = _make_httpx_mock(get_responses=[_make_503() for _ in range(10)])
-    with patch("httpx.AsyncClient", return_value=mock_cm):
+    mock_cm, mock_client = _make_httpx_mock(
+        get_responses=[_make_503() for _ in range(10)],
+        post_response=_patent_response(_SAMPLE_PATENT_JSON),
+    )
+    with (
+        patch("httpx.AsyncClient", return_value=mock_cm),
+        patch("market_intelligence.agents.academic.asyncio.sleep", AsyncMock()),
+    ):
         result = await academic.run("solid state battery")
 
     assert result.error is not None
     assert result.error.failure_type == "api_error"
+    assert mock_client.get.await_count == 2  # first attempt plus exactly one retry
+    assert [f.claim for f in result.error.partial_results] == [
+        "Solid Electrolyte Manufacturing Method"
+    ]
+    assert result.duration_ms >= 0
+
+
+@pytest.mark.asyncio
+async def test_run_arxiv_timeout_is_not_retried(mock_anthropic_client) -> None:
+    """A timeout is reported as failure_type='timeout' without retrying."""
+    mock_cm, mock_client = _make_httpx_mock(
+        get_responses=[httpx.ReadTimeout("slow")],
+        post_response=_patent_response({"patents": []}),
+    )
+    with patch("httpx.AsyncClient", return_value=mock_cm):
+        result = await academic.run("solid state battery")
+
+    assert result.error is not None
+    assert result.error.failure_type == "timeout"
+    assert mock_client.get.await_count == 1

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from unittest.mock import AsyncMock, MagicMock
 
+import anthropic
 import pytest
 
 from market_intelligence.agents import synthesis
@@ -112,3 +113,62 @@ async def test_run_no_silent_drop_of_minority_source(
 
     assert minority_claim in markdown
     assert any(f.claim == minority_claim for f in annotated)
+
+
+@pytest.mark.asyncio
+async def test_run_sends_literal_values_and_no_averaging_rule_to_model(
+    mock_anthropic_client,
+) -> None:
+    """Both contested values reach the model verbatim, with an explicit never-combine rule."""
+    findings = [
+        Finding(
+            claim="Energy density is 400 Wh/kg.",
+            evidence_excerpt="Vendor claim of 400 Wh/kg.",
+            source_url="https://example.com/vendor",
+        ),
+        Finding(
+            claim="Energy density is 250 Wh/kg.",
+            evidence_excerpt="Independent test measured 250 Wh/kg.",
+            document_name="independent-test.pdf",
+        ),
+    ]
+    report_text = "## Contested Findings\n- 400 Wh/kg (vendor)\n- 250 Wh/kg (independent)\n"
+    create = AsyncMock(return_value=_make_tool_response(report_text, []))
+    mock_anthropic_client.return_value.messages.create = create
+
+    markdown, annotated = await synthesis.run("battery energy density", findings)
+
+    kwargs = create.await_args.kwargs
+    assert "never combine" in kwargs["system"]
+    assert "400 Wh/kg" in kwargs["messages"][0]["content"]
+    assert "250 Wh/kg" in kwargs["messages"][0]["content"]
+    assert "325" not in markdown
+    assert annotated == findings  # empty model annotations fall back to the inputs
+
+
+@pytest.mark.asyncio
+async def test_run_api_error_falls_back_to_input_findings(
+    mock_anthropic_client, sample_findings
+) -> None:
+    """A synthesis API failure must not lose evidence or raise."""
+    mock_anthropic_client.return_value.messages.create = AsyncMock(
+        side_effect=anthropic.APIConnectionError(request=MagicMock())
+    )
+
+    markdown, annotated = await synthesis.run("topic", sample_findings)
+
+    assert "Synthesis unavailable" in markdown
+    assert annotated == sample_findings
+
+
+@pytest.mark.asyncio
+async def test_run_empty_findings_skips_model_call(mock_anthropic_client) -> None:
+    """With nothing to synthesize, no API call is made."""
+    create = AsyncMock()
+    mock_anthropic_client.return_value.messages.create = create
+
+    markdown, annotated = await synthesis.run("topic", [])
+
+    create.assert_not_awaited()
+    assert annotated == []
+    assert "No findings" in markdown
