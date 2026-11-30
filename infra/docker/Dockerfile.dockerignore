@@ -1,0 +1,41 @@
+# Build context is the repository root, so every pattern below is relative to the root.
+# Keep the context small and free of secrets and local state. The Dockerfile still needs
+# apps/api/{pyproject.toml,uv.lock,README.md,LICENSE,src} and apps/web/{package*.json,src,...}.
+
+# VCS, CI and tooling
+.git
+.github
+.claude
+.vscode
+.idea
+
+# Local environments and dependency trees (rebuilt inside the image)
+**/.venv
+**/node_modules
+**/.python-version
+
+# Build output and caches
+apps/web/dist
+**/.vite
+**/*.tsbuildinfo
+**/__pycache__
+**/*.py[cod]
+**/.mypy_cache
+**/.ruff_cache
+**/.pytest_cache
+**/.coverage
+**/.coverage.*
+**/htmlcov
+**/coverage
+
+# Secrets and local environment files (templates are not needed in the image either)
+**/.env
+**/.env.*
+**/.envrc
+
+# Not needed in the image
+docs
+apps/api/tests
+**/CLAUDE.md
+Dockerfile
+.dockerignore

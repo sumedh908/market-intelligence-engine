@@ -57,10 +57,10 @@ celerybeat.pid
 
 # ── Node / Frontend ───────────────────────────────────────────────────────────
 node_modules/
-frontend/dist/
-frontend/build/
-frontend/.vite/
-frontend/.cache/
+apps/web/dist/
+apps/web/build/
+apps/web/.vite/
+apps/web/.cache/
 *.tsbuildinfo
 
 # Vite build artifacts
@@ -80,11 +80,12 @@ pnpm-debug.log*
 .pnpm-store/
 
 # ── Environment & Secrets ─────────────────────────────────────────────────────
+# Patterns without a leading slash match at any depth (apps/api/.env, apps/web/.env.local, ...).
 .env
-.env.local
-.env.*.local
+.env.*
 .envrc
-# Keep .env.example and .env.local.example tracked
+# Every per-app template stays tracked (apps/api, apps/web and the repo root for compose).
+!.env.example
 
 # ── Docker ───────────────────────────────────────────────────────────────────
 docker-compose.override.yml
@@ -97,6 +98,7 @@ docker-compose.override.yml
 
 # ── ML / Embedding model cache ───────────────────────────────────────────────
 /models/
+/apps/api/models/
 *.bin
 *.safetensors
 *.onnx
@@ -104,9 +106,12 @@ docker-compose.override.yml
 *.pth
 
 # ── Reports & Generated artefacts ────────────────────────────────────────────
-reports/*.pdf
-reports/*.json
-reports/*.html
+/reports/*.pdf
+/reports/*.json
+/reports/*.html
+/apps/api/reports/*.pdf
+/apps/api/reports/*.json
+/apps/api/reports/*.html
 
 # ── Claude Code ───────────────────────────────────────────────────────────────
 # Keep .claude/rules/ and .claude/settings.json tracked (team config + CLAUDE.md refs).
