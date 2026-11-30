@@ -34,7 +34,7 @@ hooks: ## Install the git hooks (Lefthook)
 
 lint: lint-api lint-web ## Check lint and formatting of both apps
 
-lint-api: ## Ruff check and format check on API src and tests
+lint-api: ## Ruff check and format check on API src, tests and evals
 	$(call require,uv)
 	$(call require,npm)
 	npm run lint:api
@@ -51,7 +51,7 @@ format: ## Apply lint fixes and formatting to both apps
 typecheck: ## mypy --strict on the API and tsc on the web app
 	$(call require,uv)
 	$(call require,npm)
-	$(API) run mypy src tests
+	$(API) run mypy src tests evals
 	$(WEB) run typecheck
 
 test: ## pytest with coverage gate (pyproject fail_under) and vitest

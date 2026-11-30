@@ -128,7 +128,7 @@ jobs:
 
       - name: Type check
         # Same command as `make typecheck`'s API half (that target also runs tsc for the web app).
-        run: uv --directory apps/api run mypy src tests
+        run: uv --directory apps/api run mypy src tests evals
 
       - name: Test with coverage gate
         # fail_under = 90 in apps/api/pyproject.toml makes pytest-cov fail the step below that

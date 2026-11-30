@@ -10,10 +10,10 @@
     "setup": "npm run sync:api && npm --prefix apps/web ci",
     "sync:api": "uv --directory apps/api sync --locked",
     "lint": "npm run lint:api && npm run lint:web",
-    "lint:api": "uv --directory apps/api run ruff check src tests && uv --directory apps/api run ruff format --check src tests",
+    "lint:api": "uv --directory apps/api run ruff check src tests evals && uv --directory apps/api run ruff format --check src tests evals",
     "lint:web": "npm --prefix apps/web run lint && npm --prefix apps/web run format:check",
     "format": "npm run format:api && npm run format:web",
-    "format:api": "uv --directory apps/api run ruff check --fix src tests && uv --directory apps/api run ruff format src tests",
+    "format:api": "uv --directory apps/api run ruff check --fix src tests evals && uv --directory apps/api run ruff format src tests evals",
     "format:web": "npm --prefix apps/web run lint:fix && npm --prefix apps/web run format"
   },
   "devDependencies": {
