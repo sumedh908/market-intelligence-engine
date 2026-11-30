@@ -42,7 +42,8 @@
       "Bash(make test)",
       "Bash(make build)",
       "Bash(make install)",
-      "Bash(make docker-build)"
+      "Bash(make docker-build)",
+      "Bash(make eval)"
     ]
   },
   "hooks": {}
