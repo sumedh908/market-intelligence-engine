@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from unittest.mock import MagicMock
+
 import pytest
 from pytest_mock import MockerFixture
 
@@ -9,10 +11,12 @@ __all__: list[str] = []
 
 
 @pytest.fixture()
-def mock_anthropic_client(mocker: MockerFixture):
-    """Patch anthropic.AsyncAnthropic and yield the resulting mock."""
-    mock = mocker.patch("anthropic.AsyncAnthropic", autospec=True)
-    yield mock
+def mock_anthropic_client(mocker: MockerFixture) -> MagicMock:
+    """Patch anthropic.AsyncAnthropic and return the resulting mock."""
+    mock: MagicMock = mocker.patch("anthropic.AsyncAnthropic", autospec=True)
+    # Agents use ``async with AsyncAnthropic(...) as client``; entering must yield the same mock.
+    mock.return_value.__aenter__.return_value = mock.return_value
+    return mock
 
 
 @pytest.fixture()
