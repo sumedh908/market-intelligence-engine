@@ -172,6 +172,11 @@ workflow in `.github/workflows/ci.yml` runs all of the above on every push and p
   and should be checked against their sources.
 - Nothing is persisted, and the model is pinned in `config.py` rather than configurable.
 
+## Contributing
+
+Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and the
+[Code of Conduct](CODE_OF_CONDUCT.md).
+
 ## License
 
 [MIT](LICENSE)

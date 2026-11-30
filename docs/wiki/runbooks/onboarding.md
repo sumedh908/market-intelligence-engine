@@ -17,7 +17,7 @@ Market Intelligence Engine investigates a technology topic with Claude web searc
 
 ## Key Contacts
 
-[TBD — fill in after reviewing team structure; no contacts are recorded in the repository (`pyproject.toml` lists author Sumedh Puntambekar).]
+Maintainer: Sumedh Puntambekar. Use GitHub issues for questions and bug reports.
 
 ## Useful Commands
 

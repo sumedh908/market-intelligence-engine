@@ -26,11 +26,10 @@ dependencies = [
     "pydantic>=2.7",
 ]
 
-# PLACEHOLDER URLs: replace OWNER (and the repo name if it changes) before publishing.
 [project.urls]
-Homepage = "https://github.com/OWNER/market-intelligence-engine"
-Repository = "https://github.com/OWNER/market-intelligence-engine"
-Issues = "https://github.com/OWNER/market-intelligence-engine/issues"
+Homepage = "https://github.com/sumedh908/market-intelligence-engine"
+Repository = "https://github.com/sumedh908/market-intelligence-engine"
+Issues = "https://github.com/sumedh908/market-intelligence-engine/issues"
 
 [project.scripts]
 market-intelligence = "market_intelligence.cli:main"

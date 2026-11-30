@@ -16,7 +16,7 @@ It ships as a CLI, a FastAPI service (`GET /health`, `POST /analyze`) and a smal
 
 ## Stakeholders
 
-[TBD — fill in after reviewing project ownership; `pyproject.toml` lists one author, Sumedh Puntambekar.]
+Personal open-source project by Sumedh Puntambekar (MIT). Contributions are welcome; see `CONTRIBUTING.md`.
 
 ## Scope
 
