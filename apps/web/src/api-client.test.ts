@@ -2,7 +2,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { analyzeTopic } from './api-client';
 import { REQUEST_TIMEOUT_MS, TOPIC_MAX_LENGTH } from './constants';
-import { jsonResponse, pendingUntilAborted, stubFetch, wireFinding, wireReport } from './test-fixtures';
+import {
+  jsonResponse,
+  pendingUntilAborted,
+  stubFetch,
+  wireFinding,
+  wireReport,
+} from './test-fixtures';
 
 const TOPIC = 'solid-state batteries';
 
@@ -24,7 +30,10 @@ describe('analyzeTopic', () => {
     expect(init?.body).toBe(JSON.stringify({ topic: TOPIC }));
     expect(result.status).toBe('ok');
     if (result.status === 'ok') {
-      expect(result.report.latency).toStrictEqual({ parallelMs: 1200, sequentialEquivalentMs: 2100 });
+      expect(result.report.latency).toStrictEqual({
+        parallelMs: 1200,
+        sequentialEquivalentMs: 2100,
+      });
       expect(result.report.findings[0]?.credibilityLabel).toBe('established');
       expect(result.report.findings[0]?.documentName).toBe('Example Paper');
     }
@@ -56,7 +65,11 @@ describe('analyzeTopic', () => {
     const fetchMock = stubFetch();
     fetchMock.mockResolvedValue(
       jsonResponse({
-        findings: [wireFinding({ credibility_label: 'bogus', source_url: null }), 42, { claim: '' }],
+        findings: [
+          wireFinding({ credibility_label: 'bogus', source_url: null }),
+          42,
+          { claim: '' },
+        ],
         latency_ms: { parallel: 'fast' },
       }),
     );

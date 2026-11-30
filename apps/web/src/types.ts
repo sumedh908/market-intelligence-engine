@@ -30,13 +30,7 @@ export interface Report {
 
 /** Categories of failure the UI distinguishes when calling the API. */
 export type ApiErrorKind =
-  | 'network'
-  | 'timeout'
-  | 'validation'
-  | 'server'
-  | 'unavailable'
-  | 'invalid_response'
-  | 'http';
+  'network' | 'timeout' | 'validation' | 'server' | 'unavailable' | 'invalid_response' | 'http';
 
 /** Outcome of an analysis request; expected failures are values, not exceptions. */
 export type AnalyzeResult =

@@ -67,8 +67,9 @@ jobs:
           echo "Changed files in ${diff_range}:"
           echo "$changed"
 
-          # The workflow file and Makefile affect every job that uses them.
-          shared='\.github/workflows/ci\.yml|Makefile'
+          # The workflow file, Makefile and root package.json (lint scripts) affect every job
+          # that uses them.
+          shared='\.github/workflows/ci\.yml|Makefile|package\.json'
           matches() { grep -Eq "$1" <<< "$changed"; }
 
           # backend also owns the root LICENSE (apps/api/LICENSE must stay identical to it).
@@ -122,7 +123,8 @@ jobs:
         run: uv --directory apps/api sync --locked
 
       - name: Lint and check formatting
-        run: make lint
+        # `make lint` also checks the web app, whose dependencies this job does not install.
+        run: make lint-api
 
       - name: Type check
         # Same command as `make typecheck`'s API half (that target also runs tsc for the web app).
@@ -137,7 +139,7 @@ jobs:
         run: uv --directory apps/api run market-intelligence --help
 
   frontend:
-    name: Frontend (typecheck, test, build)
+    name: Frontend (lint, typecheck, test, build)
     needs: changes
     if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
@@ -154,6 +156,9 @@ jobs:
 
       - name: Install dependencies
         run: npm --prefix apps/web ci
+
+      - name: Lint and check formatting
+        run: make lint-web
 
       - name: Type check
         # Same command as `make typecheck`'s web half (that target also runs mypy).

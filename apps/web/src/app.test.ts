@@ -33,7 +33,9 @@ function typeTopic(value: string): void {
 }
 
 function submit(): void {
-  document.querySelector('form')?.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+  document
+    .querySelector('form')
+    ?.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
 }
 
 function errorText(): string {
@@ -130,18 +132,21 @@ describe('mountApp', () => {
   it.each([
     ['a 422', () => jsonResponse({ detail: [] }, 422), 'rejected that topic'],
     ['a 500', () => jsonResponse({ detail: 'x' }, 500), 'unexpected error'],
-  ])('shows a readable message and re-enables the form after %s', async (_name, makeResponse, text) => {
-    const fetchMock = stubFetch();
-    fetchMock.mockResolvedValue(makeResponse());
+  ])(
+    'shows a readable message and re-enables the form after %s',
+    async (_name, makeResponse, text) => {
+      const fetchMock = stubFetch();
+      fetchMock.mockResolvedValue(makeResponse());
 
-    typeTopic('batteries');
-    submit();
+      typeTopic('batteries');
+      submit();
 
-    await vi.waitFor(() => expect(errorText()).toContain(text));
-    expect(getInput().disabled).toBe(false);
-    expect(getButton().disabled).toBe(false);
-    expect(document.querySelector('.finding')).toBeNull();
-  });
+      await vi.waitFor(() => expect(errorText()).toContain(text));
+      expect(getInput().disabled).toBe(false);
+      expect(getButton().disabled).toBe(false);
+      expect(document.querySelector('.finding')).toBeNull();
+    },
+  );
 
   it('shows a network error and re-enables the form when fetch rejects', async () => {
     const fetchMock = stubFetch();

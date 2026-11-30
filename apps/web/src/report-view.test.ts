@@ -38,14 +38,15 @@ describe('renderReport', () => {
   });
 
   it('shows coverage gaps in an alert section before the report', () => {
-    const element = renderReport(report({ coverageGaps: ['arXiv timed out', 'Patents unavailable'] }));
+    const element = renderReport(
+      report({ coverageGaps: ['arXiv timed out', 'Patents unavailable'] }),
+    );
 
     const gaps = element.querySelector('.coverage-gaps');
     expect(gaps?.getAttribute('role')).toBe('alert');
-    expect(Array.from(gaps?.querySelectorAll('li') ?? []).map((li) => li.textContent)).toStrictEqual([
-      'arXiv timed out',
-      'Patents unavailable',
-    ]);
+    expect(
+      Array.from(gaps?.querySelectorAll('li') ?? []).map((li) => li.textContent),
+    ).toStrictEqual(['arXiv timed out', 'Patents unavailable']);
     expect(element.firstElementChild).toBe(gaps);
   });
 
@@ -70,21 +71,29 @@ describe('renderReport', () => {
       report({ findings: [finding({ sourceUrl: 'javascript:alert(1)', documentName: null })] }),
     );
 
-    expect(safe.querySelector('a.finding-source')?.getAttribute('href')).toBe('https://example.com/a');
+    expect(safe.querySelector('a.finding-source')?.getAttribute('href')).toBe(
+      'https://example.com/a',
+    );
     expect(unsafe.querySelector('a')).toBeNull();
     expect(unsafe.querySelector('.finding-source')?.textContent).toBe('javascript:alert(1)');
   });
 
   it('labels a finding without any source as unknown', () => {
-    const element = renderReport(report({ findings: [finding({ sourceUrl: null, documentName: null })] }));
+    const element = renderReport(
+      report({ findings: [finding({ sourceUrl: null, documentName: null })] }),
+    );
 
     expect(element.querySelector('.finding-source')?.textContent).toBe('Unknown source');
   });
 
   it('inserts claim text as text rather than HTML', () => {
-    const element = renderReport(report({ findings: [finding({ claim: '<img src=x onerror=alert(1)>' })] }));
+    const element = renderReport(
+      report({ findings: [finding({ claim: '<img src=x onerror=alert(1)>' })] }),
+    );
 
     expect(element.querySelector('.finding-claim img')).toBeNull();
-    expect(element.querySelector('.finding-claim')?.textContent).toBe('<img src=x onerror=alert(1)>');
+    expect(element.querySelector('.finding-claim')?.textContent).toBe(
+      '<img src=x onerror=alert(1)>',
+    );
   });
 });

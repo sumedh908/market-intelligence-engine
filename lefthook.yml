@@ -1,0 +1,44 @@
+# Git hooks for both apps. Installed into .git/hooks by `npm install` at the repository root.
+# Skip all hooks for one command with LEFTHOOK=0, e.g. `LEFTHOOK=0 git commit`.
+# Reference: https://lefthook.dev/configuration/
+
+# Jobs run one after another (the default), so two fixers never write the same file at once.
+# `root` limits each job to one app and runs it there; `stage_fixed` re-stages fixed files.
+pre-commit:
+  jobs:
+    - name: api lint
+      root: apps/api/
+      glob: "*.py"
+      run: uv run --locked ruff check --fix --force-exclude {staged_files}
+      stage_fixed: true
+
+    - name: api format
+      root: apps/api/
+      glob: "*.py"
+      run: uv run --locked ruff format --force-exclude {staged_files}
+      stage_fixed: true
+
+    - name: web lint
+      root: apps/web/
+      glob: "*.{ts,js,mjs}"
+      run: npx --no-install eslint --fix {staged_files}
+      stage_fixed: true
+
+    - name: web format
+      root: apps/web/
+      glob: "*.{ts,js,mjs,json,css,html}"
+      run: npx --no-install prettier --write {staged_files}
+      stage_fixed: true
+
+# `git pull` that merges or fast-forwards.
+post-merge:
+  jobs:
+    - name: uv sync
+      run: npm run sync:api
+
+# `git pull --rebase` that replays local commits. Git also fires this hook after
+# `commit --amend`, which the script ignores.
+post-rewrite:
+  jobs:
+    - name: uv sync
+      run: node scripts/sync-after-rewrite.mjs {1}

@@ -1,0 +1,22 @@
+{
+  "name": "market-intelligence-engine",
+  "private": true,
+  "description": "Repository tooling only: git hooks and cross-app lint and format scripts.",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "prepare": "lefthook install",
+    "setup": "npm run sync:api && npm --prefix apps/web ci",
+    "sync:api": "uv --directory apps/api sync --locked",
+    "lint": "npm run lint:api && npm run lint:web",
+    "lint:api": "uv --directory apps/api run ruff check src tests && uv --directory apps/api run ruff format --check src tests",
+    "lint:web": "npm --prefix apps/web run lint && npm --prefix apps/web run format:check",
+    "format": "npm run format:api && npm run format:web",
+    "format:api": "uv --directory apps/api run ruff check --fix src tests && uv --directory apps/api run ruff format src tests",
+    "format:web": "npm --prefix apps/web run lint:fix && npm --prefix apps/web run format"
+  },
+  "devDependencies": {
+    "lefthook": "2.2.4"
+  }
+}

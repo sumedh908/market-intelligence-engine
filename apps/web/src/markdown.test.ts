@@ -11,7 +11,9 @@ describe('renderMarkdown', () => {
   });
 
   it('removes script tags and inline event handlers from model output', () => {
-    const element = renderMarkdown('Hi <script>window.hacked = 1</script><img src=x onerror="alert(1)">');
+    const element = renderMarkdown(
+      'Hi <script>window.hacked = 1</script><img src=x onerror="alert(1)">',
+    );
 
     expect(element.querySelector('script')).toBeNull();
     expect(element.querySelector('[onerror]')).toBeNull();

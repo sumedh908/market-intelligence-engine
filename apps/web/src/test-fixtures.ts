@@ -43,7 +43,10 @@ export function stubFetch(): FetchMock {
 }
 
 /** A `fetch` implementation that never resolves but rejects when its signal aborts. */
-export function pendingUntilAborted(_input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+export function pendingUntilAborted(
+  _input: RequestInfo | URL,
+  init?: RequestInit,
+): Promise<Response> {
   return new Promise<Response>((_resolve, reject) => {
     init?.signal?.addEventListener('abort', () => {
       reject(new DOMException('The operation was aborted.', 'AbortError'));
