@@ -114,7 +114,6 @@ reports/*.html
 # hooks, skills, commands) stays ignored. Git cannot re-include a file inside an ignored
 # directory, so ignore the directory's contents (.claude/*) rather than .claude/ itself.
 .claude/*
-!.claude/rules/
 !.claude/settings.json
 
 # ── IDE ───────────────────────────────────────────────────────────────────────
