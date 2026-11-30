@@ -1,0 +1,35 @@
+# Local run of the API plus the built web UI (served by FastAPI from the image).
+#
+#   docker compose up --build
+#
+# Configuration: put ANTHROPIC_API_KEY (and any optional settings) in apps/api/.env, copied from
+# apps/api/.env.example. The host port comes from API_HOST_PORT (default 8000, see the root
+# .env.example, which Compose reads for variable substitution).
+services:
+  api:
+    build:
+      context: .
+      dockerfile: infra/docker/Dockerfile
+    image: market-intelligence-engine:local
+    env_file:
+      - path: apps/api/.env
+        required: false
+    ports:
+      - "${API_HOST_PORT:-8000}:8000"
+    # Never scale this service beyond one replica: the arXiv rate limiter is in-process memory,
+    # so every extra container would multiply the request rate against arXiv.
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
