@@ -15,8 +15,8 @@ DOCKER_IMAGE ?= market-intelligence-engine
 # Fail early with a clear message when a required tool is not on PATH.
 require = @command -v $(1) >/dev/null 2>&1 || { echo "error: '$(1)' is required but not found on PATH" >&2; exit 1; }
 
-.PHONY: help install hooks lint lint-api lint-web format typecheck test build dev-api dev-web \
-	docker-build
+.PHONY: help install hooks lint lint-api lint-web format typecheck test eval build dev-api \
+	dev-web docker-build
 
 help: ## List available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -59,6 +59,12 @@ test: ## pytest with coverage gate (pyproject fail_under) and vitest
 	$(call require,npm)
 	$(API) run pytest tests/ --cov=src
 	$(WEB) test
+
+# K reaches the shell as an environment variable, so a multi-word expression stays one argument.
+# pytest exits non-zero when nothing is collected (code 5), which fails the target.
+eval: ## Run live prompt evals (billed API calls); K=<expression> narrows the selection
+	$(call require,uv)
+	$(API) run pytest evals/ -m eval $${K:+-k "$$K"}
 
 build: ## Build the web app (tsc + vite)
 	$(call require,npm)

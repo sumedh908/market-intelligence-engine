@@ -44,6 +44,7 @@ packages = ["src/market_intelligence"]
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+markers = ["eval: live prompt eval that makes billed Anthropic API calls (run with `make eval`)"]
 
 [tool.coverage.run]
 source = ["src/market_intelligence"]
