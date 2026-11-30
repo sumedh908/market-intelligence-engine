@@ -48,6 +48,7 @@ Alpha (`Development Status :: 3 - Alpha` in `apps/api/pyproject.toml`, version 0
 | HTTP | `httpx.AsyncClient` |
 | Models | Pydantic v2 |
 | Tests | pytest, pytest-asyncio (mode `auto`), pytest-mock, pytest-cov (90% minimum) |
+| Prompt evals | pytest cases in `apps/api/evals/` that call the real Anthropic API (billed); run by hand with `make eval`, not in `make test` or CI. See [LLM prompt evals](../features/llm-prompt-evals/overview.md) and [Setup](setup.md#prompt-evals) |
 | Quality | ruff, `mypy --strict` |
 | Frontend | TypeScript + Vite, Vitest, `marked` + `DOMPurify` (`apps/web/`) |
 | Layout | Monorepo: `apps/api` (uv), `apps/web` (npm), `infra/docker`, root `Makefile` |

@@ -27,4 +27,4 @@ Owns what the product delivers: a sourced, credibility-labelled "Hype vs. Realit
 - If the whole pipeline times out, the report has no findings and one timeout gap.
 - If synthesis returns no valid annotated findings, the input findings are used instead.
 - `publication_date` defaults to the string `unknown`; it is free text, not a date type.
-- The synthesis conflict rules are enforced by the prompt; [TBD — needs product decision: should the code verify that conflicting findings were all labelled `contested`?]
+- The synthesis conflict rules are enforced by the prompt. The manually run [synthesis prompt eval](../../features/synthesis/technical.md#prompt-eval) checks the `contested` labels for fixed cases, but nothing checks them at runtime; [TBD — needs product decision: should the code verify that conflicting findings were all labelled `contested`?]

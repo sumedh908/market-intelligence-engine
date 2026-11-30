@@ -4,7 +4,7 @@
 
 - Python 3.12 or newer and [uv](https://docs.astral.sh/uv/) (use `uv`, not pip directly)
 - Node 22.13 or newer (web app only)
-- An Anthropic API key in `ANTHROPIC_API_KEY`
+- An Anthropic API key in `ANTHROPIC_API_KEY` (to run an analysis or the [prompt evals](#prompt-evals))
 - Docker (only to build or run the container image)
 - GNU make (optional): the root `Makefile` wraps the commands below. On Windows use Git Bash with GNU make (`scoop install make` or `choco install make`) or WSL; the plain `uv` and `npm` commands work without it.
 
@@ -50,23 +50,43 @@ The repository is a monorepo: the Python backend lives in `apps/api`, the Vite w
 6. Run quality checks:
 
    ```bash
-   make lint          # ruff check and ruff format --check on apps/api
+   make lint          # ruff check and format check on apps/api, ESLint and Prettier on apps/web
    make typecheck     # mypy --strict on apps/api, tsc on apps/web
-   make test          # pytest (fails below 90% coverage) and vitest
+   make test          # pytest (fails below 90% coverage) and vitest; no API key needed
    make build         # tsc + vite build of apps/web
    ```
 
    Without make, the equivalent commands are:
 
    ```bash
-   uv --directory apps/api run ruff check src tests
-   uv --directory apps/api run ruff format --check src tests
-   uv --directory apps/api run mypy src tests
+   uv --directory apps/api run ruff check src tests evals
+   uv --directory apps/api run ruff format --check src tests evals
+   npm run lint:web
+   uv --directory apps/api run mypy src tests evals
    uv --directory apps/api run pytest tests/ --cov=src
    npm --prefix apps/web run typecheck
    npm --prefix apps/web test
    npm --prefix apps/web run build
    ```
+
+## Prompt Evals
+
+The evals in `apps/api/evals/` check the web search and synthesis prompts against the real
+Anthropic API. **They cost money**, results can vary between runs, and neither `make test` nor CI
+runs them. Run them by hand; see
+[when to run them](../../../apps/api/evals/README.md#when-to-run).
+
+With dependencies installed (step 1) and the key set (step 2):
+
+```bash
+make eval                      # uv --directory apps/api run pytest evals/ -m eval
+make eval K="synthesis"        # pytest -k selection
+```
+
+The [evals guide](../../../apps/api/evals/README.md) covers the cost per case, what is and is not
+checked, and how to tell a `prompt_failure` from an `infrastructure_failure`. The graders are
+tested offline in `apps/api/tests/`, as part of `make test`. For how the evals work, see
+[LLM prompt evals](../features/llm-prompt-evals/technical.md).
 
 ## Environment Variables
 
@@ -90,6 +110,9 @@ Names only. Each app has its own template with placeholder values: `apps/api/.en
 | ------- | ----------- |
 | CLI exits with code 1, "ANTHROPIC_API_KEY not set" | Export the variable (see step 2). |
 | CLI exits with code 2 | Topic is blank or longer than 200 characters. |
+| `make eval` aborts with "ANTHROPIC_API_KEY not set" | Export the variable (see step 2); the evals fail instead of skipping. |
+| An eval reports `infrastructure_failure` with `TimeoutError` | The call exceeded `SUBAGENT_TIMEOUT_SECONDS`; raise it for the run. |
+| An eval raises `BadRequestError` or `NotFoundError` | The API rejected the request; check the request, tool schema and model name. |
 | `POST /analyze` returns 503 | `ConfigurationError` (for example missing key); details are in server logs. |
 | Report lists "Patent search unavailable" | `PATENTSVIEW_API_KEY` is not set (expected) or the patent call failed. |
 | Browser CORS error with a separate API origin | Add the UI origin to `CORS_ALLOWED_ORIGINS`. |

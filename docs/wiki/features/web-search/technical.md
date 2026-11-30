@@ -31,6 +31,10 @@ topic -> Claude + web search tool (with retries, continuations) -> text -> JSON 
 | `apps/api/src/market_intelligence/agents/web_search.py` | The web search subagent |
 | `apps/api/src/market_intelligence/agents/_retry.py` | Retry helper used for the Claude call |
 | `apps/api/tests/test_web_search.py` | Tests with the Anthropic SDK mocked |
+| `apps/api/evals/test_web_search_eval.py` | Prompt eval: live cases (real API, billed) |
+| `apps/api/evals/web_search_grading.py` | Case model and grading for the eval |
+| `apps/api/evals/datasets/web_search.json` | Fixed topics and minimum finding counts for the eval |
+| `apps/api/tests/test_eval_web_search_grading.py` | Offline tests of the eval grading |
 
 ## Edge Cases
 
@@ -43,3 +47,21 @@ topic -> Claude + web search tool (with retries, continuations) -> text -> JSON 
 ```bash
 uv --directory apps/api run pytest tests/test_web_search.py -v
 ```
+
+## Prompt Eval
+
+Unlike the tests above, the eval cases do not mock the Anthropic SDK. They are billed and run by
+hand; see [when to run them](../../../../apps/api/evals/README.md#when-to-run).
+
+```bash
+make eval K=web_search   # uv --directory apps/api run pytest evals/ -m eval -k web_search
+```
+
+- Sends the agent's own request (through `evals/runner.py`), limited by the agent's timeout (`SUBAGENT_TIMEOUT_SECONDS`), and grades the raw text and `stop_reason`.
+- Three topics, one of them niche enough that zero findings is allowed (reported as a warning).
+- Stricter than the parser: the text must be a bare JSON object, so fenced or prose-wrapped JSON fails, and every finding needs all five prompted keys, a `source_url` and a `YYYY-MM-DD` or `unknown` date.
+- Timeouts, connection errors, rate limits, server errors and authentication errors are reported as an `infrastructure_failure`, tagged with the agent's failure type. A rejected request (400 or 404) raises an error instead, because it needs a code fix.
+- Checks structure only: not whether findings are true or their URLs support them.
+- Worst case per topic: 3 model calls (2 continuations), each with up to 5 searches and one retry.
+
+Shared harness and grading detail: [LLM prompt evals](../llm-prompt-evals/technical.md). Full guide: [evals README](../../../../apps/api/evals/README.md).

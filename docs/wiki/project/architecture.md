@@ -27,11 +27,11 @@ The repository is a monorepo:
 
 ```
 apps/
-  api/                    Python package (uv): src/market_intelligence/, tests/, pyproject.toml, uv.lock
+  api/                    Python package (uv): src/market_intelligence/, tests/, evals/, pyproject.toml, uv.lock
   web/                    Vite + TypeScript UI (npm)
 infra/docker/             Dockerfile, Dockerfile.dockerignore, docker-entrypoint.sh
 docker-compose.yml        Single api service (never scale beyond one replica)
-Makefile                  Command entrypoint (install, lint, typecheck, test, build, dev-api, dev-web, docker-build)
+Makefile                  Command entrypoint (install, lint, typecheck, test, eval, build, dev-api, dev-web, docker-build)
 .github/workflows/ci.yml  CI; the `CI gate` job is the single required check
 ```
 
@@ -84,7 +84,7 @@ Recorded in ADR style. Source: `CLAUDE.md` "Design Decisions", cross-checked aga
 
 - **Status:** Accepted
 - **Decision:** `mypy --strict` from day one; all new code must pass (`strict = true` in `apps/api/pyproject.toml`).
-- **Consequences:** Full type hints everywhere. CI runs `uv --directory apps/api run mypy src tests`, so tests are type-checked too.
+- **Consequences:** Full type hints everywhere. CI runs `uv --directory apps/api run mypy src tests evals`, so tests and prompt evals are type-checked too.
 
 ## External Dependencies
 
