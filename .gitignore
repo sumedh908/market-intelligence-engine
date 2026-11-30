@@ -114,14 +114,13 @@ docker-compose.override.yml
 /apps/api/reports/*.html
 
 # ── Claude Code ───────────────────────────────────────────────────────────────
-# Tracked (team config): .claude/rules/, .claude/settings.json and .claude/.gitignore.
+# Tracked (team config): .claude/settings.json and .claude/.gitignore. .claude/rules/ is local only.
 # Everything else under .claude/ (settings.local.json, agent-memory, logs, agents, hooks,
 # skills, commands, code-index) stays ignored. Git cannot re-include a file inside an ignored
 # directory, so ignore the directory's contents (.claude/*) rather than .claude/ itself.
 .claude/*
 !.claude/.gitignore
 !.claude/settings.json
-!.claude/rules/
 
 # ── IDE ───────────────────────────────────────────────────────────────────────
 .vscode/

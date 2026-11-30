@@ -9,10 +9,9 @@
 # Tracked (team-shared):
 #   .gitignore     - this file
 #   settings.json  - permissions (portable, no machine-specific paths; hooks are not registered)
-#   rules/         - language and cross-cutting coding conventions referenced from CLAUDE.md
+#   (rules/ is local only: ignored by the "/*" rule above)
 !/.gitignore
 !/settings.json
-!/rules/
 
 # Deliberately NOT tracked (covered by the "/*" rule above; listed for intent):
 #   settings.local.json - personal/machine-specific overrides
