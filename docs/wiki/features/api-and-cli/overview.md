@@ -15,7 +15,7 @@ Two ways to run an analysis: a command-line tool for quick use and scripting, an
 - Topics are trimmed and must be 1 to 200 characters.
 - CLI exit codes: 2 for an invalid topic, 1 for a missing `ANTHROPIC_API_KEY` or a pipeline failure.
 - API: 200 with an `AnalysisReport`, 422 for an invalid body, 503 for a configuration problem, 500 for any other failure. Error bodies are generic and never include exception text.
-- The API serves the built web UI when `frontend/dist/index.html` exists.
+- The API serves the built web UI when `FRONTEND_DIST_DIR` (or, for an editable source checkout, `apps/web/dist`) contains `index.html`.
 - CORS allows only the configured origins; `*` is rejected at startup.
 
 ## Dependencies

@@ -6,12 +6,12 @@ Market Intelligence Engine investigates a technology topic with Claude web searc
 
 ## First Day
 
-1. Clone the repository and install `uv` and Node 22.13+.
-2. `uv sync` to install dependencies.
+1. Clone the repository and install `uv` and Node 22.13+ (and GNU make; on Windows use Git Bash plus GNU make via scoop or choco, or WSL; see `CONTRIBUTING.md`).
+2. `make install` from the repository root to install the API (`uv sync` in `apps/api`) and web (`npm ci` in `apps/web`) dependencies.
 3. Export `ANTHROPIC_API_KEY` (see [Setup](../project/setup.md)).
-4. Run `uv run pytest tests/ --cov=src` (tests need no key or network).
-5. Try `uv run market-intelligence "solid-state batteries" --log-level INFO`.
-6. Start the API (`uv run fastapi dev src/market_intelligence/api.py`) and the UI (`cd frontend && npm ci && npm run dev`).
+4. Run `make test` (tests need no key or network).
+5. Try `uv --directory apps/api run market-intelligence "solid-state batteries" --log-level INFO`.
+6. Start the API (`make dev-api`) and the UI (`make dev-web`) in two terminals.
 7. Read `CLAUDE.md`, the [design decisions](../project/architecture.md#design-decisions) and the two [domains](../domains/README.md).
 8. Skim `.claude/rules/` for the enforced coding conventions (100-char lines, Python 3.12 syntax, strict typing).
 
@@ -22,31 +22,36 @@ Maintainer: Sumedh Puntambekar. Use GitHub issues for questions and bug reports.
 ## Useful Commands
 
 ```bash
-uv sync                                      # install deps
-uv run market-intelligence "topic" --json    # CLI, JSON output
-uv run fastapi dev src/market_intelligence/api.py   # API server
-uv run pytest tests/ -v --cov=src            # tests with coverage (min 90%)
-uv run pytest tests/test_coordinator.py      # one test file
-uv run ruff check src/ tests/                # lint
-uv run ruff format src/ tests/               # format
-uv run mypy src/ tests/                      # strict type check
-docker build -t market-intelligence-engine . # image
+make install       # uv sync (apps/api) and npm ci (apps/web)
+make lint          # ruff check and format check
+make typecheck     # mypy --strict and tsc
+make test          # pytest (min 90% coverage) and vitest
+make build         # build the web app
+make dev-api       # API on port 8000 with auto-reload
+make dev-web       # Vite dev server on port 5173
+make docker-build  # image from infra/docker/Dockerfile
+
+uv --directory apps/api run market-intelligence "topic" --json        # CLI, JSON output
+uv --directory apps/api run pytest tests/test_coordinator.py          # one test file
+uv --directory apps/api run ruff format src tests                     # apply formatting
+npm --prefix apps/web test                                            # web tests
 ```
 
-Frontend (in `frontend/`): `npm ci`, `npm run dev`, `npm test`, `npm run typecheck`, `npm run build`.
+Without make, every target maps to the `uv --directory apps/api ...` or `npm --prefix apps/web ...` commands shown in the root `Makefile` and in [CONTRIBUTING.md](../../../CONTRIBUTING.md).
 
 ## Where to Find Things
 
 | Path | Purpose |
 | ---- | ------- |
-| `src/market_intelligence/agents/` | Coordinator, web search, academic, synthesis, retry |
-| `src/market_intelligence/models.py` | Domain models |
-| `src/market_intelligence/config.py` | Env vars, constants, pinned model |
-| `src/market_intelligence/api.py`, `cli.py` | Entry points |
-| `tests/` | One test file per module; fixtures in `tests/conftest.py` |
-| `frontend/` | Vite + TypeScript UI |
-| `Dockerfile`, `docker-entrypoint.sh` | Container image |
-| `.github/workflows/ci.yml` | CI |
+| `apps/api/src/market_intelligence/agents/` | Coordinator, web search, academic, synthesis, retry |
+| `apps/api/src/market_intelligence/models.py` | Domain models |
+| `apps/api/src/market_intelligence/settings.py`, `config.py` | Typed env getters; tunables and pinned model |
+| `apps/api/src/market_intelligence/api.py`, `cli.py` | Entry points |
+| `apps/api/tests/` | One test file per module; fixtures in `apps/api/tests/conftest.py` |
+| `apps/web/` | Vite + TypeScript UI |
+| `infra/docker/`, `docker-compose.yml` | Container image and local Compose file |
+| `Makefile` | Root command entrypoint |
+| `.github/workflows/ci.yml` | CI; require the `CI gate` job in branch protection |
 | `docs/wiki/` | This wiki; see the [code-to-page map](../README.md#code-to-page-map) |
 
 Testing conventions: patch at the Anthropic SDK or HTTP boundary with `pytest-mock`; never mock Pydantic models or `config.py`.

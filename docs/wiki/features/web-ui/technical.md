@@ -2,7 +2,7 @@
 
 ## Implementation
 
-Vite + TypeScript single-page app in `frontend/` (strict TypeScript, Vitest). `main.ts` mounts the app from `app.ts` into `#app`.
+Vite + TypeScript single-page app in `apps/web/` (strict TypeScript, Vitest). `main.ts` mounts the app from `app.ts` into `#app`.
 
 - `api-client.ts`: `analyzeTopic(topic, options)` POSTs `{topic}` to `/analyze` and returns an `AnalyzeResult` (`status: 'ok' | 'error'`), never throwing for expected failures. An `AbortController` cancels after `REQUEST_TIMEOUT_MS` (150s backend default + 30s margin = 180s). Status mapping: 422 -> `validation`, 503 -> `unavailable`, >=500 -> `server`, other non-2xx -> `http`; abort -> `timeout`; fetch failure -> `network`; bad body -> `invalid_response`.
 - `api-parse.ts`: converts the snake_case payload into the camelCase `Report` type, degrading unexpected shapes to empty values.
@@ -11,7 +11,7 @@ Vite + TypeScript single-page app in `frontend/` (strict TypeScript, Vitest). `m
 - `config.ts`: `API_BASE_URL` from `VITE_API_BASE_URL` (empty means same origin).
 - `types.ts`: `Finding`, `Latency`, `Report`, `ApiErrorKind`, `AnalyzeResult`.
 
-Dev: `vite.config.ts` proxies `/analyze` and `/health` to `http://localhost:8000`. Production: `npm run build` emits `frontend/dist`, which the API serves (Docker sets `FRONTEND_DIST_DIR=/app/frontend/dist`).
+Dev: `vite.config.ts` proxies `/analyze` and `/health` to `http://localhost:8000`. Production: `npm run build` emits `apps/web/dist`, which the API serves (Docker sets `FRONTEND_DIST_DIR=/app/web/dist`; an editable source checkout falls back to `apps/web/dist` on its own).
 
 ## Data Flow
 
@@ -21,12 +21,12 @@ Form submit -> trim/validate -> `analyzeTopic` -> `parseReport` -> `renderReport
 
 | File | Description |
 | ---- | ----------- |
-| `frontend/src/main.ts`, `app.ts` | Bootstrap and UI wiring |
-| `frontend/src/api-client.ts`, `api-parse.ts` | API call and response normalisation |
-| `frontend/src/report-view.ts`, `markdown.ts`, `dom.ts` | Rendering and sanitising |
-| `frontend/src/constants.ts`, `config.ts`, `types.ts` | Constants, config, types |
-| `frontend/src/*.test.ts`, `test-fixtures.ts` | Vitest tests and fixtures |
-| `frontend/README.md` | Frontend commands and notes |
+| `apps/web/src/main.ts`, `app.ts` | Bootstrap and UI wiring |
+| `apps/web/src/api-client.ts`, `api-parse.ts` | API call and response normalisation |
+| `apps/web/src/report-view.ts`, `markdown.ts`, `dom.ts` | Rendering and sanitising |
+| `apps/web/src/constants.ts`, `config.ts`, `types.ts` | Constants, config, types |
+| `apps/web/src/*.test.ts`, `test-fixtures.ts` | Vitest tests and fixtures |
+| `apps/web/README.md` | Web app commands and notes |
 
 ## Edge Cases
 
@@ -36,11 +36,11 @@ Form submit -> trim/validate -> `analyzeTopic` -> `parseReport` -> `renderReport
 
 ## Tests
 
-From `frontend/`:
+From the repository root (or run the plain `npm` commands from `apps/web/`):
 
 ```bash
-npm ci
-npm test
-npm run typecheck
-npm run build
+npm --prefix apps/web ci
+npm --prefix apps/web test
+npm --prefix apps/web run typecheck
+npm --prefix apps/web run build
 ```

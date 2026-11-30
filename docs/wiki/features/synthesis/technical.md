@@ -22,8 +22,8 @@ findings + gaps -> prompt -> forced tool call -> `markdown_report` + `annotated_
 
 | File | Description |
 | ---- | ----------- |
-| `src/market_intelligence/agents/synthesis.py` | Synthesis agent, tool schema, gap enforcement |
-| `tests/test_synthesis.py` | Tests with the Anthropic SDK mocked |
+| `apps/api/src/market_intelligence/agents/synthesis.py` | Synthesis agent, tool schema, gap enforcement |
+| `apps/api/tests/test_synthesis.py` | Tests with the Anthropic SDK mocked |
 
 ## Edge Cases
 
@@ -34,5 +34,5 @@ findings + gaps -> prompt -> forced tool call -> `markdown_report` + `annotated_
 ## Tests
 
 ```bash
-uv run pytest tests/test_synthesis.py -v
+uv --directory apps/api run pytest tests/test_synthesis.py -v
 ```

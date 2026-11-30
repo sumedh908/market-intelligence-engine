@@ -29,10 +29,10 @@ Request body or argv -> `AnalyzeRequest` validation -> `coordinator.run` -> `Ana
 
 | File | Description |
 | ---- | ----------- |
-| `src/market_intelligence/api.py` | FastAPI app, error handling, SPA static serving |
-| `src/market_intelligence/cli.py` | Argparse CLI |
-| `src/market_intelligence/__main__.py` | `python -m` entry |
-| `tests/test_api.py`, `tests/test_cli.py` | Tests |
+| `apps/api/src/market_intelligence/api.py` | FastAPI app, error handling, SPA static serving |
+| `apps/api/src/market_intelligence/cli.py` | Argparse CLI |
+| `apps/api/src/market_intelligence/__main__.py` | `python -m` entry |
+| `apps/api/tests/test_api.py`, `apps/api/tests/test_cli.py` | Tests |
 
 ## Edge Cases
 
@@ -43,5 +43,5 @@ Request body or argv -> `AnalyzeRequest` validation -> `coordinator.run` -> `Ana
 ## Tests
 
 ```bash
-uv run pytest tests/test_api.py tests/test_cli.py -v
+uv --directory apps/api run pytest tests/test_api.py tests/test_cli.py -v
 ```

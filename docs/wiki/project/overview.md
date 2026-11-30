@@ -35,7 +35,7 @@ Out of scope (per [README](../../../README.md) "Known limitations"):
 
 ## Status
 
-Alpha (`Development Status :: 3 - Alpha` in `pyproject.toml`, version 0.1.0).
+Alpha (`Development Status :: 3 - Alpha` in `apps/api/pyproject.toml`, version 0.1.0).
 
 ## Tech Stack
 
@@ -49,7 +49,8 @@ Alpha (`Development Status :: 3 - Alpha` in `pyproject.toml`, version 0.1.0).
 | Models | Pydantic v2 |
 | Tests | pytest, pytest-asyncio (mode `auto`), pytest-mock, pytest-cov (90% minimum) |
 | Quality | ruff, `mypy --strict` |
-| Frontend | TypeScript + Vite, Vitest, `marked` + `DOMPurify` (`frontend/`) |
-| Packaging / CI | Dockerfile, `.github/workflows/ci.yml` |
+| Frontend | TypeScript + Vite, Vitest, `marked` + `DOMPurify` (`apps/web/`) |
+| Layout | Monorepo: `apps/api` (uv), `apps/web` (npm), `infra/docker`, root `Makefile` |
+| Packaging / CI | `infra/docker/Dockerfile`, `docker-compose.yml`, `.github/workflows/ci.yml` (required check: `CI gate`) |
 
 See [Architecture](architecture.md) for how the pieces fit together.

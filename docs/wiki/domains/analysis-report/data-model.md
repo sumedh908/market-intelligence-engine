@@ -1,6 +1,6 @@
 # Analysis Report: Data Model
 
-All models are Pydantic v2 classes in `src/market_intelligence/models.py`. There is no database or migration; models are created per request and serialised to JSON.
+All models are Pydantic v2 classes in `apps/api/src/market_intelligence/models.py`. There is no database or migration; models are created per request and serialised to JSON.
 
 ## Entities
 

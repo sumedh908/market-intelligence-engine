@@ -33,7 +33,7 @@ Helpers: `is_retryable_status`, `parse_retry_after` (seconds only; HTTP dates an
 | `SUBAGENT_TIMEOUT_SECONDS` | env, default 60 |
 | `PIPELINE_TIMEOUT_SECONDS` | env, default 150 |
 
-Functions: `parse_positive_int_env(name, default)` (never raises; warns and falls back), `check_env()` (raises `ConfigurationError` without `ANTHROPIC_API_KEY`), `get_cors_origins()` / `parse_cors_origins()` (rejects `*`), `get_frontend_dist_dir()`, `get_patentsview_api_key()` (blank counts as unset).
+Functions: `parse_positive_int_env(name, default)` (never raises; warns and falls back), `check_env()` (raises `ConfigurationError` without `ANTHROPIC_API_KEY`), `get_cors_origins()` / `parse_cors_origins()` (rejects `*`), `get_frontend_dist_dir()` (env var wins; only an editable install falls back to `apps/web/dist`), `get_patentsview_api_key()` (blank counts as unset). These typed getters live in `settings.py`; `config.py` re-exports them and holds the retry and web search tunables.
 
 ## Data Flow
 
@@ -43,10 +43,12 @@ caller timeout budget -> `retry_async` -> classify -> sleep or raise -> caller's
 
 | File | Description |
 | ---- | ----------- |
-| `src/market_intelligence/agents/_retry.py` | Shared retry policy |
-| `src/market_intelligence/config.py` | Env parsing and tunables |
-| `tests/test_retry.py` | Retry tests |
-| `tests/test_config.py` | Config tests |
+| `apps/api/src/market_intelligence/agents/_retry.py` | Shared retry policy |
+| `apps/api/src/market_intelligence/settings.py` | Typed env getters, `Settings` snapshot, `ConfigurationError` |
+| `apps/api/src/market_intelligence/config.py` | Re-exports the getters; retry, arXiv and web search tunables |
+| `apps/api/tests/test_retry.py` | Retry tests |
+| `apps/api/tests/test_config.py` | Config tests |
+| `apps/api/tests/test_settings.py` | Settings tests |
 
 ## Edge Cases
 
@@ -57,5 +59,5 @@ caller timeout budget -> `retry_async` -> classify -> sleep or raise -> caller's
 ## Tests
 
 ```bash
-uv run pytest tests/test_retry.py tests/test_config.py -v
+uv --directory apps/api run pytest tests/test_retry.py tests/test_config.py tests/test_settings.py -v
 ```

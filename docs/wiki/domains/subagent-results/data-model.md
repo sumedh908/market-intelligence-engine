@@ -1,6 +1,6 @@
 # Subagent Results: Data Model
 
-Pydantic v2 models in `src/market_intelligence/models.py`. No persistence.
+Pydantic v2 models in `apps/api/src/market_intelligence/models.py`. No persistence.
 
 ## Entities
 

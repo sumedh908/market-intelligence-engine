@@ -28,9 +28,9 @@ topic -> Claude + web search tool (with retries, continuations) -> text -> JSON 
 
 | File | Description |
 | ---- | ----------- |
-| `src/market_intelligence/agents/web_search.py` | The web search subagent |
-| `src/market_intelligence/agents/_retry.py` | Retry helper used for the Claude call |
-| `tests/test_web_search.py` | Tests with the Anthropic SDK mocked |
+| `apps/api/src/market_intelligence/agents/web_search.py` | The web search subagent |
+| `apps/api/src/market_intelligence/agents/_retry.py` | Retry helper used for the Claude call |
+| `apps/api/tests/test_web_search.py` | Tests with the Anthropic SDK mocked |
 
 ## Edge Cases
 
@@ -41,5 +41,5 @@ topic -> Claude + web search tool (with retries, continuations) -> text -> JSON 
 ## Tests
 
 ```bash
-uv run pytest tests/test_web_search.py -v
+uv --directory apps/api run pytest tests/test_web_search.py -v
 ```

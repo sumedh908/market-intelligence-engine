@@ -23,7 +23,19 @@ web_search.py                          academic.py
 
 ## Component Map
 
-Paths are under `src/market_intelligence/` unless noted.
+The repository is a monorepo:
+
+```
+apps/
+  api/                    Python package (uv): src/market_intelligence/, tests/, pyproject.toml, uv.lock
+  web/                    Vite + TypeScript UI (npm)
+infra/docker/             Dockerfile, Dockerfile.dockerignore, docker-entrypoint.sh
+docker-compose.yml        Single api service (never scale beyond one replica)
+Makefile                  Command entrypoint (install, lint, typecheck, test, build, dev-api, dev-web, docker-build)
+.github/workflows/ci.yml  CI; the `CI gate` job is the single required check
+```
+
+Component paths are under `apps/api/src/market_intelligence/` unless noted.
 
 | Component | Role | Wiki |
 | --------- | ---- | ---- |
@@ -33,11 +45,12 @@ Paths are under `src/market_intelligence/` unless noted.
 | `agents/synthesis.py` | Claude synthesis into Markdown + annotated findings | [synthesis](../features/synthesis/overview.md) |
 | `agents/_retry.py` | Shared retry policy for external calls | [retry-resilience](../features/retry-resilience/overview.md) |
 | `models.py` | Pydantic v2 domain models | [analysis-report](../domains/analysis-report/business-logic.md), [subagent-results](../domains/subagent-results/business-logic.md) |
-| `config.py` | Env var parsing, constants, pinned model | [retry-resilience](../features/retry-resilience/technical.md) |
+| `settings.py` | Typed env getters, `Settings` snapshot, `ConfigurationError`, frontend dist directory resolution | [retry-resilience](../features/retry-resilience/technical.md) |
+| `config.py` | Re-exports `settings.py` names; retry, arXiv and web search tunables, pinned model | [retry-resilience](../features/retry-resilience/technical.md) |
 | `instrumentation.py` | `timed()`, `compute_latency()`, `log_latency()` | [research-pipeline](../features/research-pipeline/technical.md) |
 | `api.py` | FastAPI app: `/health`, `/analyze`, optional static UI | [api-and-cli](../features/api-and-cli/overview.md) |
 | `cli.py`, `__main__.py` | Argparse entry point (`--json`, `--log-level`) | [api-and-cli](../features/api-and-cli/overview.md) |
-| `frontend/` | Vite + TypeScript single-page UI | [web-ui](../features/web-ui/overview.md) |
+| `apps/web/` | Vite + TypeScript single-page UI | [web-ui](../features/web-ui/overview.md) |
 
 ## Design Decisions
 
@@ -59,7 +72,7 @@ Recorded in ADR style. Source: `CLAUDE.md` "Design Decisions", cross-checked aga
 
 - **Status:** Accepted
 - **Decision:** Single on-demand queries; no persistence.
-- **Consequences:** No migrations or data store to operate. Nothing is cached or reusable between requests. The arXiv rate limiter also lives in process memory, so only one container and one uvicorn worker may run (see [Deployment](../runbooks/deployment.md)).
+- **Consequences:** No migrations or data store to operate. Nothing is cached or reusable between requests. The arXiv rate limiter also lives in process memory, so only one container and one uvicorn worker may run (see [Deployment](../runbooks/deployment.md)). The Compose file and Dockerfile enforce one replica and `--workers 1`.
 
 ### ADR-4: Async everywhere
 
@@ -70,8 +83,8 @@ Recorded in ADR style. Source: `CLAUDE.md` "Design Decisions", cross-checked aga
 ### ADR-5: Strict mypy
 
 - **Status:** Accepted
-- **Decision:** `mypy --strict` from day one; all new code must pass (`strict = true` in `pyproject.toml`).
-- **Consequences:** Full type hints everywhere. CI runs `uv run mypy src/ tests/`, so tests are type-checked too.
+- **Decision:** `mypy --strict` from day one; all new code must pass (`strict = true` in `apps/api/pyproject.toml`).
+- **Consequences:** Full type hints everywhere. CI runs `uv --directory apps/api run mypy src tests`, so tests are type-checked too.
 
 ## External Dependencies
 

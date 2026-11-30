@@ -33,11 +33,11 @@ topic -> `check_env` -> gather(web, academic) -> merge findings + gaps -> synthe
 
 | File | Description |
 | ---- | ----------- |
-| `src/market_intelligence/agents/coordinator.py` | Orchestration, gap messages, fallback report, pipeline deadline |
-| `src/market_intelligence/instrumentation.py` | Latency timing helpers |
-| `tests/test_coordinator.py` | Coordinator behaviour |
-| `tests/test_instrumentation.py` | Timing helpers |
-| `tests/test_pipeline_e2e.py` | End-to-end pipeline test |
+| `apps/api/src/market_intelligence/agents/coordinator.py` | Orchestration, gap messages, fallback report, pipeline deadline |
+| `apps/api/src/market_intelligence/instrumentation.py` | Latency timing helpers |
+| `apps/api/tests/test_coordinator.py` | Coordinator behaviour |
+| `apps/api/tests/test_instrumentation.py` | Timing helpers |
+| `apps/api/tests/test_pipeline_e2e.py` | End-to-end pipeline test |
 
 ## Edge Cases
 
@@ -49,7 +49,7 @@ topic -> `check_env` -> gather(web, academic) -> merge findings + gaps -> synthe
 ## Tests
 
 ```bash
-uv run pytest tests/test_coordinator.py tests/test_instrumentation.py tests/test_pipeline_e2e.py -v
+uv --directory apps/api run pytest tests/test_coordinator.py tests/test_instrumentation.py tests/test_pipeline_e2e.py -v
 ```
 
 Tests patch at the SDK/HTTP boundary; do not mock `config.py` or the Pydantic models (see `CLAUDE.md`).

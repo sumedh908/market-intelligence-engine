@@ -3,16 +3,20 @@
 ## Prerequisites
 
 - Python 3.12 or newer and [uv](https://docs.astral.sh/uv/) (use `uv`, not pip directly)
-- Node 22.13 or newer (frontend only)
+- Node 22.13 or newer (web app only)
 - An Anthropic API key in `ANTHROPIC_API_KEY`
 - Docker (only to build or run the container image)
+- GNU make (optional): the root `Makefile` wraps the commands below. On Windows use Git Bash with GNU make (`scoop install make` or `choco install make`) or WSL; the plain `uv` and `npm` commands work without it.
+
+The repository is a monorepo: the Python backend lives in `apps/api`, the Vite web UI in `apps/web` and the container build in `infra/docker`. Run every command below from the repository root.
 
 ## Quick Start
 
-1. Install dependencies, including dev tools:
+1. Install dependencies, including dev tools (`make install` does both of these):
 
    ```bash
-   uv sync
+   uv --directory apps/api sync
+   npm --prefix apps/web ci
    ```
 
 2. Set the required key (PowerShell: `$env:ANTHROPIC_API_KEY = "..."`):
@@ -24,40 +28,49 @@
 3. Run the CLI:
 
    ```bash
-   uv run market-intelligence "solid-state batteries"           # Markdown on stdout
-   uv run market-intelligence "solid-state batteries" --json    # full JSON report
-   uv run market-intelligence "solid-state batteries" --log-level INFO
+   uv --directory apps/api run market-intelligence "solid-state batteries"           # Markdown on stdout
+   uv --directory apps/api run market-intelligence "solid-state batteries" --json    # full JSON report
+   uv --directory apps/api run market-intelligence "solid-state batteries" --log-level INFO
    ```
 
 4. Or run the API server (http://localhost:8000, docs at `/docs`):
 
    ```bash
-   uv run fastapi dev src/market_intelligence/api.py
+   make dev-api       # uv --directory apps/api run uvicorn market_intelligence.api:app --reload --port 8000
    curl http://localhost:8000/health
    ```
 
 5. Optional, the web UI in development (API must be running on port 8000):
 
    ```bash
-   cd frontend
-   npm ci
-   npm run dev        # http://localhost:5173, proxies /analyze and /health to :8000
+   make dev-web       # npm --prefix apps/web run dev
+                      # http://localhost:5173, proxies /analyze and /health to :8000
    ```
 
 6. Run quality checks:
 
    ```bash
-   uv run pytest tests/ --cov=src    # fails below 90% coverage
-   uv run ruff check src/ tests/
-   uv run ruff format --check src/ tests/
-   uv run mypy src/ tests/
+   make lint          # ruff check and ruff format --check on apps/api
+   make typecheck     # mypy --strict on apps/api, tsc on apps/web
+   make test          # pytest (fails below 90% coverage) and vitest
+   make build         # tsc + vite build of apps/web
    ```
 
-   Frontend (from `frontend/`): `npm test`, `npm run typecheck`, `npm run build`.
+   Without make, the equivalent commands are:
+
+   ```bash
+   uv --directory apps/api run ruff check src tests
+   uv --directory apps/api run ruff format --check src tests
+   uv --directory apps/api run mypy src tests
+   uv --directory apps/api run pytest tests/ --cov=src
+   npm --prefix apps/web run typecheck
+   npm --prefix apps/web test
+   npm --prefix apps/web run build
+   ```
 
 ## Environment Variables
 
-Names only. `.env.example` lists them with placeholders. The app does not load `.env` files itself; export them in your shell or pass them to Docker (`-e` or `--env-file`).
+Names only. Each app has its own template with placeholder values: `apps/api/.env.example` (backend variables), `apps/web/.env.example` (the Vite build-time variable) and a root `.env.example` that only holds the Docker Compose host port (`API_HOST_PORT`, default 8000). The backend does not load `.env` files itself; export the variables in your shell, pass them to Docker (`-e` or `--env-file`), or copy `apps/api/.env.example` to `apps/api/.env`, which `docker compose` passes to the container. Vite reads the web app's `.env` files at build time.
 
 | Variable | Required | Default | Meaning |
 | -------- | -------- | ------- | ------- |
@@ -66,8 +79,10 @@ Names only. `.env.example` lists them with placeholders. The app does not load `
 | `PIPELINE_TIMEOUT_SECONDS` | No | `150` | Whole-pipeline deadline; same validation |
 | `CORS_ALLOWED_ORIGINS` | No | `http://localhost:5173` | Comma-separated origins; `*` is rejected at startup |
 | `PATENTSVIEW_API_KEY` | No | unset | Without it, patent search is skipped and reported as a coverage gap |
-| `FRONTEND_DIST_DIR` | No | `frontend/dist` | Built UI served by the API when it contains `index.html` |
+| `FRONTEND_DIST_DIR` | No | none (see note) | Built UI served by the API when it contains `index.html`. The Docker image sets `/app/web/dist` |
 | `VITE_API_BASE_URL` | No | empty (same origin) | Frontend build-time API base URL |
+
+`FRONTEND_DIST_DIR` resolution (`get_frontend_dist_dir()` in `settings.py`): the variable wins when set and non-blank. Otherwise only an editable install (a source checkout run through `uv`) falls back to `apps/web/dist`, found by walking up from the package file, so it does not depend on the working directory. Any other install has no fallback and the app starts without the static UI. The image sets the variable explicitly.
 
 ## Common Issues
 
@@ -78,4 +93,5 @@ Names only. `.env.example` lists them with placeholders. The app does not load `
 | `POST /analyze` returns 503 | `ConfigurationError` (for example missing key); details are in server logs. |
 | Report lists "Patent search unavailable" | `PATENTSVIEW_API_KEY` is not set (expected) or the patent call failed. |
 | Browser CORS error with a separate API origin | Add the UI origin to `CORS_ALLOWED_ORIGINS`. |
-| UI not served by the API | Run `npm run build` in `frontend/` so `frontend/dist/index.html` exists. |
+| UI not served by the API | Run `make build` (or `npm --prefix apps/web run build`) so `apps/web/dist/index.html` exists, or set `FRONTEND_DIST_DIR` for a non-editable install. |
+| `make: command not found` on Windows | Install GNU make (`scoop install make` / `choco install make`) and run from Git Bash, or use WSL, or run the plain commands listed above. |

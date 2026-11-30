@@ -4,29 +4,57 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Commands
 
-**Package manager:** `uv` (not pip directly)
+**Layout:** monorepo with the Python backend in `apps/api` (uv), the Vite web UI in `apps/web` (npm)
+and the container build in `infra/docker`. **Package managers:** `uv` (not pip directly) and `npm`.
+Run every command from the **repository root**; the root `Makefile` is the entrypoint and each
+target delegates to `uv --directory apps/api ...` or `npm --prefix apps/web ...`.
 
 ```bash
-uv sync                          # Install all deps including dev
-uv run market-intelligence "topic"          # Run CLI
-uv run market-intelligence "topic" --json   # CLI with JSON output
-uv run fastapi dev src/market_intelligence/api.py  # Run API server
+make install       # uv sync (apps/api) + npm ci (apps/web)
+make lint          # ruff check + ruff format --check on apps/api/src and tests
+make typecheck     # mypy --strict (apps/api) + tsc (apps/web)
+make test          # pytest with coverage gate (fail_under 90) + vitest
+make build         # tsc + vite build of apps/web
+make dev-api       # uvicorn market_intelligence.api:app --reload --port 8000
+make dev-web       # Vite dev server on port 5173
+make docker-build  # docker build -f infra/docker/Dockerfile from the repo root
+docker compose up --build   # local run of the image (single api service)
 
-uv run pytest tests/                         # All tests
-uv run pytest tests/test_coordinator.py      # Single test file
-uv run pytest tests/ -v --cov=src            # With coverage
+uv --directory apps/api run market-intelligence "topic"          # Run CLI
+uv --directory apps/api run market-intelligence "topic" --json   # CLI with JSON output
 
-uv run ruff check src/          # Lint
-uv run ruff format src/         # Format
-uv run mypy src/                # Type check (strict mode)
+uv --directory apps/api run pytest tests/                        # All backend tests
+uv --directory apps/api run pytest tests/test_coordinator.py     # Single test file
+uv --directory apps/api run pytest tests/ -v --cov=src           # With coverage
+npm --prefix apps/web test                                       # Web tests
+
+uv --directory apps/api run ruff format src tests                # Apply formatting
+uv --directory apps/api run mypy src tests                       # Type check (strict mode)
 ```
 
+`uv run fastapi dev` is not used; `make dev-api` runs uvicorn directly. On Windows `make` needs
+Git Bash plus GNU make (scoop/choco) or WSL; see `CONTRIBUTING.md` for the plain equivalents.
+
 **Required env var:** `ANTHROPIC_API_KEY` — checked at startup via `config.py:check_env()`.  
-**Optional:** `SUBAGENT_TIMEOUT_SECONDS` (default: 60).
+**Optional:** `SUBAGENT_TIMEOUT_SECONDS` (default: 60), `PIPELINE_TIMEOUT_SECONDS` (default: 150),
+`CORS_ALLOWED_ORIGINS`, `PATENTSVIEW_API_KEY`, `FRONTEND_DIST_DIR`.  
+**Env templates:** `apps/api/.env.example` (backend), `apps/web/.env.example` (Vite build-time
+`VITE_API_BASE_URL`) and a root `.env.example` that only holds the Compose host port
+(`API_HOST_PORT`). The backend does not load `.env` files itself; `docker compose` passes
+`apps/api/.env` to the container.
 
 ## Architecture
 
 A multi-agent research pipeline that investigates a topic and produces a structured "Hype vs. Reality" Markdown report.
+
+```
+apps/api/    Python package (src/market_intelligence/, tests/, pyproject.toml, uv.lock)
+apps/web/    Vite + TypeScript UI
+infra/docker/  Dockerfile, Dockerfile.dockerignore, docker-entrypoint.sh
+Makefile, docker-compose.yml, .github/workflows/ci.yml
+```
+
+Backend pipeline (paths relative to `apps/api/src/market_intelligence/`):
 
 ```
 CLI / POST /analyze (topic: str)
@@ -45,7 +73,7 @@ web_search.py     academic.py
                          (models.py Pydantic)
 ```
 
-**Key modules:**
+**Key modules** (under `apps/api/src/market_intelligence/`):
 
 | File | Role |
 |------|------|
@@ -54,7 +82,8 @@ web_search.py     academic.py
 | `agents/academic.py` | Queries arXiv (`export.arxiv.org/api/query`) and USPTO PatentsView; no auth needed |
 | `agents/synthesis.py` | Calls Claude to synthesize all findings; extracts Markdown + annotated `Finding` list |
 | `models.py` | Pydantic v2 domain models: `Finding`, `SubagentResult`, `SubagentError`, `AnalysisReport` |
-| `config.py` | Reads env vars; pins model to `claude-sonnet-4-6` |
+| `settings.py` | Typed env getters (`get_*`, `check_env`, `Settings`, `ConfigurationError`); resolves `FRONTEND_DIST_DIR` |
+| `config.py` | Re-exports `settings.py` names; retry/arXiv/web-search tunables; pins model to `claude-sonnet-4-6` |
 | `instrumentation.py` | Tracks `parallel` wall-clock vs. `sequential_equivalent` latency sum |
 | `api.py` | FastAPI app — `GET /health`, `POST /analyze` |
 | `cli.py` | Argparse entrypoint; `--json` and `--log-level` flags |
@@ -65,11 +94,14 @@ web_search.py     academic.py
 - **Conflict preservation:** Synthesis surfaces conflicting claims rather than resolving them. The `credibility_label` field (`established | contested | unverified`) is the primary classification mechanism.
 - **No database:** Single on-demand queries; no persistence.
 - **Async everywhere:** All Claude SDK and HTTP calls use `AsyncAnthropic` + `httpx.AsyncClient`.
+- **Frontend dist resolution:** `FRONTEND_DIST_DIR` wins when set (the image sets `/app/web/dist`). Otherwise only an editable install falls back to `apps/web/dist`; any other install has no fallback and the app starts without the static mount.
+- **Single worker, single replica:** the arXiv rate limiter lives in process memory, so run exactly one container and one uvicorn worker (`--workers 1` in `infra/docker/docker-entrypoint.sh`; never scale the Compose service).
+- **CI:** `.github/workflows/ci.yml` uses path filters, so branch protection should require only the `CI gate` job, which always runs.
 - **Strict mypy:** Enabled from day one — all new code must pass `mypy --strict`.
 
 ## Testing Conventions
 
-- One test file per source module; fixtures live in `tests/conftest.py`.
+- Backend tests live in `apps/api/tests/`: one test file per source module; fixtures live in `apps/api/tests/conftest.py`. Web tests are co-located in `apps/web/src/*.test.ts` (Vitest).
 - Tests use `pytest-mock` for patching Claude SDK calls and `pytest-asyncio` (mode: `auto`) for async tests.
 - Do not mock the Pydantic models or `config.py`; patch at the SDK/HTTP boundary.
 
@@ -78,4 +110,4 @@ web_search.py     academic.py
 The `.claude/rules/` directory contains Python-specific conventions enforced in this project. Key points:
 - Line length: 100 chars (ruff)
 - Target: Python 3.12 (`|` union syntax, modern type hints)
-- `src/` layout — imports use `market_intelligence.*` package paths
+- `src/` layout under `apps/api/` (`apps/api/src/market_intelligence/`) — imports use `market_intelligence.*` package paths

@@ -17,7 +17,8 @@ the web UI and the complete configuration table.
 
 ## Usage
 
-Run these commands from this directory (`apps/api`).
+Run these commands from this directory (`apps/api`); from the repository root, prefix them with
+`uv --directory apps/api` or use the root `Makefile` (`make install`, `make dev-api`, `make test`).
 
 ```bash
 uv sync --locked                                   # install runtime and dev dependencies
@@ -25,7 +26,7 @@ export ANTHROPIC_API_KEY=your-anthropic-api-key
 
 uv run market-intelligence "solid-state batteries"           # Markdown report on stdout
 uv run market-intelligence "solid-state batteries" --json    # full JSON report
-uv run fastapi dev src/market_intelligence/api.py            # http://localhost:8000
+uv run uvicorn market_intelligence.api:app --reload --port 8000   # http://localhost:8000
 ```
 
 On PowerShell use `$env:ANTHROPIC_API_KEY = "your-anthropic-api-key"`.
@@ -37,6 +38,8 @@ Topics are 1 to 200 characters (not blank). `POST /analyze` blocks until the rep
 ## Configuration
 
 All configuration is through environment variables; the app does not load `.env` files itself.
+`.env.example` in this directory lists them with placeholder values; `docker compose` reads a
+copy named `.env` and passes it to the container.
 
 | Variable | Required | Default | Meaning |
 | --- | --- | --- | --- |
@@ -45,12 +48,12 @@ All configuration is through environment variables; the app does not load `.env`
 | `PIPELINE_TIMEOUT_SECONDS` | No | `150` | Deadline for the whole pipeline (positive integer). |
 | `CORS_ALLOWED_ORIGINS` | No | `http://localhost:5173` | Comma-separated browser origins; `*` is rejected. |
 | `PATENTSVIEW_API_KEY` | No | unset | When unset, patent search is skipped and reported as a coverage gap. |
-| `FRONTEND_DIST_DIR` | No | `frontend/dist` | Built frontend directory served by the API, if it contains `index.html`. |
+| `FRONTEND_DIST_DIR` | No | none | Built web UI directory served by the API, if it contains `index.html`. When unset, only an editable install falls back to `apps/web/dist`; otherwise the app starts without the static UI. The Docker image sets `/app/web/dist`. |
 
 ## Testing and linting
 
 ```bash
-uv run pytest tests/ --cov=src          # fails below 90% coverage
+uv run pytest tests/ --cov=src          # fails below 90% coverage; fixtures in tests/conftest.py
 uv run ruff check src/ tests/
 uv run ruff format --check src/ tests/
 uv run mypy src/ tests/                 # strict

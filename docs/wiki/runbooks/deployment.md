@@ -1,22 +1,24 @@
 # Deployment
 
-The repository ships a multi-stage `Dockerfile`, `docker-entrypoint.sh` and a CI workflow. There is no database, so no migrations.
+The repository ships a multi-stage `infra/docker/Dockerfile`, `infra/docker/docker-entrypoint.sh`, a `docker-compose.yml` for local runs and a CI workflow. There is no database, so no migrations.
 
 ## Environments
 
 | Environment | Notes |
 | ----------- | ----- |
-| Local dev | `uv run fastapi dev src/market_intelligence/api.py` on port 8000; UI via `npm run dev` on 5173 |
-| Container | Image serves API and built UI on port 8000 as non-root user (uid 10001) |
-| Staging / production | [TBD — fill in after reviewing the hosting setup; no environment, registry or hosting target is defined in the Dockerfile, CI or README] |
+| Local dev | `make dev-api` (uvicorn with `--reload`) on port 8000; UI via `make dev-web` on 5173 |
+| Local container | `docker compose up --build` (single `api` service; reads optional `apps/api/.env`; host port from `API_HOST_PORT`, default 8000) |
+| Container | Image serves API and built UI on port 8000 as non-root user (uid 10001); `FRONTEND_DIST_DIR=/app/web/dist` is set in the image |
+| Staging / production | [TBD — fill in after reviewing the hosting setup; no environment, registry or hosting target is defined in the Dockerfile, Compose file, CI or README] |
 
 ## Deploy Steps
 
-1. Ensure CI is green (`.github/workflows/ci.yml`: backend ruff/format/mypy/pytest with 90% coverage, frontend typecheck/test/build, Docker build and smoke tests).
-2. Build the image:
+1. Ensure CI is green (`.github/workflows/ci.yml`: backend ruff/format/mypy/pytest with 90% coverage, frontend typecheck/test/build, Docker build and smoke tests). Path filters skip jobs for untouched apps, so branch protection must require only the `CI gate` job, which always runs and fails if any non-skipped job fails.
+2. Build the image from the repository root (the build context):
 
    ```bash
-   docker build -t market-intelligence-engine .
+   make docker-build
+   # or: docker build -f infra/docker/Dockerfile -t market-intelligence-engine .
    ```
 
 3. Run it with the required key (optional settings via `-e` or `--env-file`):
@@ -26,7 +28,7 @@ The repository ships a multi-stage `Dockerfile`, `docker-entrypoint.sh` and a CI
    ```
 
 4. Constraints to honour wherever it runs:
-   - Exactly one container instance and one uvicorn worker (`--workers 1` is set in `docker-entrypoint.sh`; do not raise it). The arXiv rate limiter is in process memory.
+   - Exactly one container instance and one uvicorn worker (`--workers 1` is set in `infra/docker/docker-entrypoint.sh`; do not raise it, and never scale the Compose `api` service beyond one replica). The arXiv rate limiter is in process memory.
    - Reverse proxy or load balancer timeout above 150 seconds (180 or more recommended); `PIPELINE_TIMEOUT_SECONDS` defaults to 150.
    - Put access control in front of the service: `POST /analyze` has no authentication or rate limiting and each call spends Anthropic credit.
    - Set `CORS_ALLOWED_ORIGINS` if a browser UI on another origin calls the API (`*` is rejected).

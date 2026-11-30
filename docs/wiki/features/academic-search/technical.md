@@ -30,8 +30,8 @@ topic -> (arXiv XML -> findings) and (PatentsView JSON -> findings) -> `Subagent
 
 | File | Description |
 | ---- | ----------- |
-| `src/market_intelligence/agents/academic.py` | arXiv and PatentsView agent, `RateLimiter` |
-| `tests/test_academic.py` | Tests with httpx mocked |
+| `apps/api/src/market_intelligence/agents/academic.py` | arXiv and PatentsView agent, `RateLimiter` |
+| `apps/api/tests/test_academic.py` | Tests with httpx mocked |
 
 ## Edge Cases
 
@@ -42,5 +42,5 @@ topic -> (arXiv XML -> findings) and (PatentsView JSON -> findings) -> `Subagent
 ## Tests
 
 ```bash
-uv run pytest tests/test_academic.py -v
+uv --directory apps/api run pytest tests/test_academic.py -v
 ```
